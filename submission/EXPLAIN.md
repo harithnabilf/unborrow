@@ -77,4 +77,4 @@ The tests compare the code with answers worked out a second way. During the buil
 No interest is charged during school or the six-month grace period. The $1,000 kept costs $378.36 extra instead of $696.07, and sent late it leaves only the $10.68 fee owing.
 
 **5. How much did AI do?**
-Claude Code and AI agents wrote the code, tests, text and video under my direction. The narration is a synthetic voice. No AI runs inside the app.
+I used Claude Code for the code, tests, text and video. The narration is a synthetic voice. No AI runs inside the app.

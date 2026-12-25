@@ -179,7 +179,7 @@ The app has no third-party JavaScript libraries.
 
 ## How AI was used
 
-Unborrow was built with Claude Code and AI agents, which wrote the code, tests, text and video to Harith Nabil's brief. The app itself does not use an AI model. Its own results come from fixed formulas, and the whole-degree estimates come from GradBuddy.
+Created by Harith Nabil. AI use: Claude Code was used for the code, tests, text and video. The app itself does not use an AI model. Its own results come from fixed formulas, and the whole-degree estimates come from GradBuddy.
 
 ## License
 
