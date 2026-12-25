@@ -5,7 +5,7 @@ Tear off the student loan cash you don't need, before day 120.
 ![The Unborrow page. A paper loan receipt has $1,000 torn off its lower end. The torn strip is stamped CANCELLED, and its loan fee and interest are struck out. A dial beside it is set to day 40.](submission/screenshot-1-cancelled.png)
 
 - **Try it:** https://harithnabilf.github.io/unborrow/
-- **Watch:** VIDEO_URL
+- **Watch:** https://youtu.be/TymvJ--cUeI
 
 Unborrow is a small web app that shows what leftover student loan cash really costs, and what changes if you send some of it back in time.
 
