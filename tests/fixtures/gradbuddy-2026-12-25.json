@@ -1,0 +1,128 @@
+{
+  "note": "Real answers from POST https://plan.gradbuddy.io/v1/plan on December 25, 2026, cut down to the fields the app reads. The link is shortened. The student is the sample in GradBuddy's own documentation.",
+  "full": {
+    "request": {
+      "person": {
+        "college": "174066",
+        "degree_type": "bachelors",
+        "major": "Economics",
+        "state": "MN",
+        "family_income": 48000
+      }
+    },
+    "response": {
+      "person": {
+        "tuition": 18975,
+        "room_and_board": 15273,
+        "other_expenses": 3693,
+        "scholarships": [
+          {
+            "name": "Estimated Financial Aid & Scholarships",
+            "amount": 26279,
+            "is_recurring": true
+          }
+        ],
+        "starting_income": 74244
+      },
+      "headline": {
+        "kind": "plan",
+        "total_borrowed": 49008.32,
+        "breakdown": {
+          "repaid": 67309,
+          "loans": [
+            {
+              "key": "Direct Subsidized Federal|Standard Repayment Plan",
+              "name": "Federal, subsidized",
+              "borrowed": 18799
+            },
+            {
+              "key": "Direct Unsubsidized Federal|Standard Repayment Plan",
+              "name": "Federal, unsubsidized",
+              "borrowed": 7915
+            },
+            {
+              "key": "Typical Private Loan Offer|Standard Repayment Plan",
+              "name": "Private loan (estimate)",
+              "borrowed": 22294
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "kind": "plan",
+        "title": "Borrow $49,008. Repay $67,309 after you graduate. Debt-free by 2036."
+      },
+      "link": {
+        "url": "https://uat.gradbuddy.io/undergrad-planner?plan=shortened"
+      }
+    }
+  },
+  "less": {
+    "request": {
+      "person": {
+        "college": "174066",
+        "degree_type": "bachelors",
+        "major": "Economics",
+        "state": "MN",
+        "family_income": 48000,
+        "tuition": 18975,
+        "other_expenses": 1693,
+        "room_and_board": 15273,
+        "scholarships": [
+          {
+            "name": "Estimated Financial Aid & Scholarships",
+            "amount": 26279,
+            "is_recurring": true
+          }
+        ],
+        "starting_income": 74244
+      }
+    },
+    "response": {
+      "person": {
+        "tuition": 18975,
+        "room_and_board": 15273,
+        "other_expenses": 1693,
+        "scholarships": [
+          {
+            "name": "Estimated Financial Aid & Scholarships",
+            "amount": 26279,
+            "is_recurring": true
+          }
+        ],
+        "starting_income": 74244
+      },
+      "headline": {
+        "kind": "plan",
+        "total_borrowed": 40603.54,
+        "breakdown": {
+          "repaid": 52466,
+          "loans": [
+            {
+              "key": "Direct Subsidized Federal|Standard Repayment Plan",
+              "name": "Federal, subsidized",
+              "borrowed": 18799
+            },
+            {
+              "key": "Direct Unsubsidized Federal|Standard Repayment Plan",
+              "name": "Federal, unsubsidized",
+              "borrowed": 7916
+            },
+            {
+              "key": "Typical Private Loan Offer|Standard Repayment Plan",
+              "name": "Private loan (estimate)",
+              "borrowed": 13889
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "kind": "plan",
+        "title": "Borrow $40,604. Repay $52,466 after you graduate. Debt-free by 2035."
+      },
+      "link": {
+        "url": "https://uat.gradbuddy.io/undergrad-planner?plan=shortened"
+      }
+    }
+  }
+}

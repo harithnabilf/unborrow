@@ -2,6 +2,7 @@
 import { FIGURES, ASSUMPTIONS } from './figures.js';
 import { LIMIT_DAY, SAFE_DAY, addDays, addMonths, compare, dayNumber, daysBetween, dollars, spareCash, windowStatus } from './core.js';
 import { calendar, message } from './outputs.js';
+import { compareDegree, listColleges, listMajors } from './gradbuddy.js';
 
 const $ = (id) => document.getElementById(id);
 // The repayment plan in figures.js only covers loans under $25,000. That limit is on the amount
@@ -335,6 +336,7 @@ function render() {
   drawDial(s);
   drawEndings(s, r);
   speak(s, r);
+  drawDegree();
   $('copy-fallback').hidden = true;
   $('done').textContent = '';
 }
@@ -465,7 +467,7 @@ $('download-ics').addEventListener('click', () => {
   $('done').textContent = `Calendar file saved. The last safe day is ${lastSafe}.`;
 });
 
-// ---------- sources and the optional GradBuddy panel ----------
+// ---------- sources ----------
 
 const FIGURE_VALUES = {
   rate: (v) => `${(v * 100).toFixed(2)}%`,
@@ -474,7 +476,7 @@ const FIGURE_VALUES = {
   graceMonths: (v) => `${v} months`,
   standardYears: (v) => `${v} years`,
 };
-const CHECKED = { search: 'Seen in search results, page not opened', primary: 'Source page read' };
+const CHECKED = { search: 'Seen in search results, page not opened', primary: 'Source read' };
 
 function drawSources() {
   $('figures').replaceChildren(...Object.entries(FIGURES).map(([key, f]) => {
@@ -491,32 +493,232 @@ function drawSources() {
   $('safe-day').textContent = SAFE_DAY;
 }
 
-/** Off unless index.html says a Worker is behind the page, so a static copy makes no request. */
-async function offerGradBuddy() {
-  if (document.querySelector('meta[name="gradbuddy"]')?.content !== 'on') return;
-  try {
-    const reply = await fetch('./api/gradbuddy/status');
-    if (!reply.ok || (await reply.json()).available !== true) return;
-  } catch { return; }
-  $('gradbuddy').hidden = false;
-  $('privacy').textContent = 'What you type stays in this page unless you press the GradBuddy button.';
-  $('gb-ask').addEventListener('click', async () => {
-    const answer = $('gb-answer');
-    answer.hidden = false;
-    answer.textContent = 'Asking GradBuddy.';
-    try {
-      const reply = await fetch('./api/gradbuddy/plan', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ loanCash: current.cashCents / 100, amountToReturn: current.tear, disbursedOn: current.disbursedOn, graduatesOn: current.graduatesOn, loanType: current.loanType }),
-      });
-      const data = await reply.json();
-      answer.textContent = reply.ok ? JSON.stringify(data, null, 2) : data.error || 'GradBuddy did not answer.';
-    } catch {
-      answer.textContent = 'GradBuddy did not answer. The numbers above do not depend on it.';
-    }
-  });
+// ---------- GradBuddy: the same amount less every term, over the whole degree ----------
+
+const gbForm = $('gb-form');
+const gbState = $('gb-state');
+const gbCollege = $('gb-college');
+const gbMajor = $('gb-major');
+const gbIncome = $('gb-income');
+// The student in the quick start of GradBuddy's API documentation.
+const GB_SAMPLE = { state: 'MN', college: '174066', major: 'Economics', income: 48000 };
+const DEGREES = { bachelors: "Bachelor's", associates: 'Associate' };
+
+const NOTHING_SPARE = 'By your numbers nothing is spare, so there is no smaller loan to compare.';
+
+const lists = new Map(); // lists GradBuddy already sent, so going back to a state asks nothing
+let colleges = [];
+let listTurn = 0; // only the newest lookup may fill a list
+let pause; // the wait before a lookup, so arrow keys do not ask for every choice they pass
+let asking = false;
+let answer = null; // the last two plans, with the student and the amount they were for
+let outOfDate = false;
+
+function gbSay(text, bad = false) {
+  const status = $('gb-status');
+  if (status.textContent !== text) status.textContent = text;
+  status.classList.toggle('bad', bad);
 }
+
+/** gradbuddy.js throws sentences for students. Anything else means the answer had an unexpected shape. */
+const inWords = (error) => (error.constructor === Error ? error.message : 'GradBuddy sent an answer this page could not read.');
+
+/** Puts names in a list. With no names the list is switched off and only shows `first`. */
+function setOptions(select, first, items = []) {
+  select.replaceChildren(node('option', { value: '' }, first), ...items.map((item) => node('option', { value: item.value }, item.name)));
+  select.disabled = !items.length;
+}
+
+/** Fills one list from GradBuddy. Null if that failed or the student has chosen something else since. */
+async function fillList(select, word, key, load) {
+  const turn = listTurn;
+  setOptions(select, `Loading ${word}s`);
+  gbSay(`Loading the ${word}s from GradBuddy.`);
+  try {
+    if (!lists.has(key)) lists.set(key, load());
+    const found = await lists.get(key);
+    if (turn !== listTurn) return null;
+    setOptions(select, found.length ? `Choose a ${word}` : `No ${word}s listed`, found.map((item) => ({ value: item.id ?? item, name: item.name ?? item })));
+    gbSay(found.length ? `${plural(found.length, word)} listed.` : `GradBuddy lists no undergraduate ${word}s here.`);
+    return found;
+  } catch (error) {
+    lists.delete(key);
+    if (turn !== listTurn) return null;
+    // Back to no choice, so choosing the same state or college again is a new try.
+    if (select === gbCollege) { gbState.value = ''; clearColleges(); } else { gbCollege.value = ''; clearMajors(); }
+    gbSay(inWords(error), true);
+    return null;
+  }
+}
+
+const afterPause = (load) => { pause = setTimeout(load, 400); };
+
+function clearMajors() {
+  clearTimeout(pause);
+  listTurn += 1; // a list still on its way is for the old choice
+  setOptions(gbMajor, 'Choose a college first');
+  gbSay('');
+  drawDegree();
+}
+
+function clearColleges() {
+  colleges = [];
+  setOptions(gbCollege, 'Choose a state first');
+  clearMajors();
+}
+
+/** True once the colleges in the chosen state are listed. */
+async function loadColleges() {
+  clearColleges();
+  const state = gbState.value;
+  const found = state && await fillList(gbCollege, 'college', state, () => listColleges(state));
+  if (found) colleges = found;
+  return Boolean(found);
+}
+
+async function loadMajors() {
+  clearMajors();
+  const college = colleges.find((c) => c.id === gbCollege.value);
+  return Boolean(college && await fillList(gbMajor, 'major', college.id, () => listMajors(college)));
+}
+
+/** Who and how much the next question is about, and the first thing still missing. */
+function readStudent() {
+  const familyIncome = gbIncome.valueAsNumber;
+  const [, problem = '', field] = [
+    [current.maxTear, NOTHING_SPARE],
+    [current.tear, 'Tear the receipt first. The amount you tear off is the amount to compare.'],
+    [gbState.value, 'Choose your home state.', gbState],
+    [gbCollege.value, 'Choose a college.', gbCollege],
+    [gbMajor.value, 'Choose a major.', gbMajor],
+    [gbIncome.validity.valid && familyIncome >= 0, 'Enter your family income for the year. Use 0 if there is none.', gbIncome],
+  ].find(([ok]) => !ok) ?? [];
+  const student = { college: colleges.find((c) => c.id === gbCollege.value), major: gbMajor.value, state: gbState.value, familyIncome };
+  return { problem, field, student, key: JSON.stringify([current.tear, student]) };
+}
+
+const wholeDollars = (amount) => dollars(amount * 100, { whole: true });
+
+function drawPlan(box, plan, degree) {
+  const part = (name) => box.querySelector(`[data-part="${name}"]`);
+  for (const name of ['borrowed', 'repaid']) {
+    const amount = plan?.[name] ?? null;
+    part(name).textContent = amount === null ? BLANK : wholeDollars(amount);
+    if (amount === null) delete box.dataset[name]; else box.dataset[name] = amount;
+  }
+  part('degree').textContent = plan ? DEGREES[degree] : '___';
+  part('private').textContent = !plan || plan.borrowed === null ? '___' : plan.usesPrivateLoan ? 'Included' : 'None';
+  // With no totals to show, GradBuddy's own sentence says why.
+  const says = plan && plan.kind !== 'plan' ? plan.title || 'GradBuddy found no plan that works.' : '';
+  part('says').textContent = says;
+  part('says').hidden = !says;
+}
+
+function differenceText({ full, less, each }) {
+  const gap = (from, to, word) => (Math.round(from - to) === 0 ? `the same amount ${word}` : `${wholeDollars(Math.abs(from - to))} ${from > to ? 'less' : 'more'} ${word}`);
+  if (full.kind === 'no-loans') return 'GradBuddy estimates that this degree needs no loans, so there is nothing to compare.';
+  if (full.borrowed === null && less.borrowed === null) return 'GradBuddy found no plan that works either way, so there are no totals to compare.';
+  if (full.borrowed === null) return `GradBuddy found no plan that works as estimated, but it found one with ${each} less every term.`;
+  if (less.borrowed === null) return `GradBuddy found no plan that works with ${each} less every term, so there is nothing to compare.`;
+  return `${each} less every term comes to ${gap(full.borrowed, less.borrowed, 'borrowed')} and ${gap(full.repaid, less.repaid, 'repaid')} for the whole degree, by GradBuddy's estimates.`;
+}
+
+function detailsText({ full, less, asked, lessPerYear, capped }) {
+  const cut = capped ? `GradBuddy puts living costs at only ${wholeDollars(lessPerYear)} a year, so the second plan takes off that much and not ${wholeDollars(asked)} a term. ` : '';
+  if (full.kind !== 'plan' || less.borrowed === null) return cut;
+  const loans = full.usesPrivateLoan && less.usesPrivateLoan ? 'Both plans include a private loan that GradBuddy estimates, which adds to the gap.'
+    : full.usesPrivateLoan ? 'The plan as estimated includes a private loan and the other one does not, which adds to the gap.'
+      : less.usesPrivateLoan ? 'The second plan includes a private loan and the first one does not.' : 'Neither plan includes a private loan.';
+  return `${cut}${loans} The receipt at the top of this page covers federal loans only.`;
+}
+
+function drawAnswer() {
+  drawPlan($('gb-full'), answer?.full, answer?.degree);
+  drawPlan($('gb-less'), answer?.less, answer?.degree);
+  if (!answer) return;
+  $('gb-difference').textContent = differenceText(answer);
+  $('gb-difference').hidden = false;
+  $('gb-details').textContent = detailsText(answer);
+  $('gb-details').hidden = !$('gb-details').textContent;
+  $('gb-more').hidden = !answer.full.url;
+  if (answer.full.url) $('gb-link').href = answer.full.url;
+  $('gb-link').textContent = answer.full.kind === 'no-plan' ? 'See the reason on GradBuddy' : 'See the full plan, as estimated, on GradBuddy';
+}
+
+/** Runs on every change on the page: the amount in the words, and whether the answer still fits. */
+function drawDegree() {
+  const amount = wholeDollars(current.tear);
+  const start = $('gb-amount');
+  if (current.tear) start.textContent = `You tore off ${amount}. GradBuddy can estimate your whole degree two ways: as things are, and with ${amount} less borrowed every term.`;
+  else if (current.maxTear) start.replaceChildren(node('a', { href: '#printer' }, 'Tear the receipt first.'), ' The amount you tear off is the amount to compare.');
+  else start.textContent = NOTHING_SPARE;
+  $('gb-less-title').textContent = answer ? `${answer.each} less every term` : current.tear ? `${amount} less every term` : 'Less every term';
+
+  const changed = Boolean(answer) && answer.key !== readStudent().key;
+  $('gb-plans').classList.toggle('old', changed);
+  for (const mark of document.querySelectorAll('#gb-plans .stamp')) mark.hidden = !changed;
+  if (changed !== outOfDate && !asking) gbSay(changed ? 'You changed something, so these two plans are out of date. Ask again for new ones.' : '');
+  outOfDate = changed;
+}
+
+async function askGradBuddy() {
+  if (asking) return;
+  const { problem, field, student, key } = readStudent();
+  if (problem) {
+    gbSay(problem, true);
+    if (field === gbIncome) gbIncome.setAttribute('aria-invalid', 'true');
+    field?.focus();
+    return;
+  }
+  if (answer?.key === key) { gbSay('These two plans already match your choices.'); return; }
+  const asked = current.tear;
+  asking = true;
+  $('gb-ask').setAttribute('aria-disabled', 'true');
+  $('gb-plans').setAttribute('aria-busy', 'true');
+  gbSay('Asking GradBuddy for both plans.');
+  let failed = '';
+  try {
+    const result = await compareDegree(student, asked * 100);
+    // Never claim more than was really taken off: living costs can be smaller than the cut.
+    answer = { ...result, key, asked, degree: student.college.degree, each: wholeDollars(result.capped ? result.lessPerYear / 2 : asked) };
+    outOfDate = false;
+    drawAnswer();
+  } catch (error) { failed = inWords(error); }
+  asking = false;
+  $('gb-ask').removeAttribute('aria-disabled');
+  $('gb-plans').removeAttribute('aria-busy');
+  gbSay(failed || 'GradBuddy answered.', Boolean(failed));
+  drawDegree(); // the student may have changed something while waiting
+}
+
+gbForm.addEventListener('submit', (event) => { event.preventDefault(); askGradBuddy(); });
+function showSample(on) {
+  $('gb-sample-on').hidden = !on;
+  $('gb-sample-note').hidden = on;
+}
+gbForm.addEventListener('input', () => {
+  showSample(false);
+  gbIncome.removeAttribute('aria-invalid');
+  drawDegree();
+});
+gbState.addEventListener('change', () => { clearColleges(); afterPause(loadColleges); });
+gbCollege.addEventListener('change', () => { clearMajors(); afterPause(loadMajors); });
+$('gb-sample').addEventListener('click', async () => {
+  gbState.value = GB_SAMPLE.state;
+  gbIncome.value = GB_SAMPLE.income;
+  gbIncome.removeAttribute('aria-invalid');
+  showSample(false);
+  if (!await loadColleges()) return;
+  gbCollege.value = GB_SAMPLE.college;
+  if (!await loadMajors()) return;
+  gbMajor.value = GB_SAMPLE.major;
+  // An income typed while the lists loaded is kept, and then this is not the sample student.
+  if (gbIncome.valueAsNumber === GB_SAMPLE.income) {
+    showSample(true);
+    gbSay('Sample student filled in.');
+  }
+  drawDegree();
+});
 
 // ---------- start ----------
 
@@ -541,5 +743,5 @@ drawSources();
 // Once the sample's window has closed, open on today and not on a day that has gone.
 const paidOutOn = readDate(disbursedInput);
 if (paidOutOn && daysBetween(paidOutOn, TODAY) > SAFE_DAY) setDay(daysBetween(paidOutOn, TODAY));
+drawAnswer();
 render();
-offerGradBuddy();

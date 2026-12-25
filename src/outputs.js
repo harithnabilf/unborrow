@@ -96,7 +96,7 @@ export function calendar({ amountCents, disbursedOn, loanType, stampedAt }) {
   const summary = `Last safe day to return ${amount} my ${loanName(loanType)}`;
   const description = [
     `The disbursement date, when the loan money is paid out, is ${longDate(disbursedOn)}. This event is on day ${SAFE_DAY} after that.`,
-    `Day ${LIMIT_DAY} is ${longDate(addDays(disbursedOn, LIMIT_DAY))}. Sources word day ${LIMIT_DAY} differently, so confirm the exact deadline with your school.`,
+    `Day ${LIMIT_DAY} is ${longDate(addDays(disbursedOn, LIMIT_DAY))}. The federal handbook words day ${LIMIT_DAY} two ways, so confirm the exact deadline with your school.`,
     'Offices may be closed on weekends and holidays, and a payment can take days to arrive, so send it early.',
     'Only return money you do not need. This is an estimate, not financial advice.',
   ].join('\n');

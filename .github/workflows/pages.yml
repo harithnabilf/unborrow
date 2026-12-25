@@ -29,7 +29,6 @@ jobs:
       - run: npm test
         env:
           TZ: America/Los_Angeles
-      # Same command as [build] in wrangler.toml: change both together.
       - name: Collect the public files
         run: |
           node -e "const f=require('fs');f.rmSync('dist',{recursive:true,force:true});f.mkdirSync('dist');for(const n of f.readdirSync('.'))if(/\.(html|css|js|svg|png|ico)$/.test(n)||['src','fonts','assets'].includes(n))f.cpSync(n,'dist/'+n,{recursive:true})"

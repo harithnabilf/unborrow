@@ -29,10 +29,9 @@ test('the published window and the window in the maths agree', () => {
   assert.equal(FIGURES.window.value, LIMIT_DAY);
 });
 
-test('the fee entry names both announcements and the dates each one covers', () => {
+test('the fee entry names its announcement and covers the whole loan year', () => {
   assert.match(FIGURES.fee.source, /GENERAL-26-28/);
-  assert.match(FIGURES.fee.label, /October 1, 2026 to September 30, 2027/);
-  assert.match(FIGURES.fee.label, /July to September 2026 .*GENERAL-25-20/);
+  assert.match(FIGURES.fee.label, /from October 1, 2020 to September 30, 2027/);
 });
 
 test('modeling choices are written down', () => {

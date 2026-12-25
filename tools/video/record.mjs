@@ -2,7 +2,9 @@
 //   node tools/video/record.mjs            record (needs timing.json from narrate.py)
 //   node tools/video/record.mjs --check    only check the facts and the page contract
 //   node tools/video/record.mjs --rehearse run every action and check it in under a minute or so,
-//                                          with one picture per scene in rehearsal/ and no recording
+//                                          with one picture per scene in rehearsal/ and no recording.
+//                                          GradBuddy's answers come from the saved file. Add --live to ask GradBuddy.
+// A recording always asks the real GradBuddy service, and stops if its answers no longer match the words.
 // Output in VIDEO_WORK: frames/, frames.ffconcat, timeline.json
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,8 +12,10 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addMonths, compare } from '../../src/core.js';
+import { addMonths, compare, dollars } from '../../src/core.js';
 import { FIGURES } from '../../src/figures.js';
+import { API } from '../../src/gradbuddy.js';
+import { replayGradBuddy } from './gradbuddy-replay.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -19,6 +23,7 @@ const WORK = process.env.VIDEO_WORK || join(tmpdir(), 'unborrow-video');
 const PORT = Number(process.env.VIDEO_PORT) || 4199;
 const checkOnly = process.argv.includes('--check');
 const rehearse = process.argv.includes('--rehearse');
+const live = !rehearse || process.argv.includes('--live');
 const script = JSON.parse(readFileSync(join(HERE, 'script.json'), 'utf8'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -63,7 +68,16 @@ function runTests() {
 const CONTRACT = ['#loan-cash', ...Object.keys(script.sample.needs).map((n) => `.need input[data-need="${n}"]`),
   '#disbursed-on', '#graduates-on', '#loan-type', '#tear', '#tear-handle', '#day', '#stamp',
   '#strip', '#dial-face', '#row-fee', '#row-interest', '#out-kept', '#out-late', '#out-cancelled',
-  '#copy-message', '#download-ics', '#sources', '#figures'];
+  '#copy-message', '#download-ics', '#sources', '#figures', '#gb-state', '#gb-college', '#gb-major', '#gb-income',
+  '#gb-sample', '#gb-ask', '#gb-full', '#gb-less', '#gb-difference', '#gb-details', '#gb-link', '#gb-status'];
+
+/** Width and height of a JPEG, read from its header. */
+function jpegSize(image) {
+  for (let i = 2; i < image.length; i += 2 + image.readUInt16BE(i + 2)) {
+    if (image[i + 1] >= 0xc0 && image[i + 1] <= 0xc3) return `${image.readUInt16BE(i + 7)}x${image.readUInt16BE(i + 5)}`;
+  }
+  return 'unreadable';
+}
 
 // Cursor and labels live on <html>, outside <body>, so they never move the app's own layout.
 function overlay() {
@@ -102,7 +116,7 @@ async function main() {
   }
   const { chromium } = loadPlaywright();
   // The scale has to be set on the browser itself: page-level scaling is lost in the recorded frames.
-  // The extra half pixel stops rounding from giving 1919.
+  // The extra half pixel stops rounding from giving 1919. The first frame is measured before anything is recorded.
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars', `--force-device-scale-factor=${1920.5 / script.view.cssWidth}`] });
   try { await run(browser, base); } finally { await browser.close(); server?.kill(); }
 }
@@ -119,6 +133,9 @@ async function run(browser, base) {
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`${m.text()} ${m.location().url}`); });
+  let asked = 0;
+  page.on('request', (r) => { if (r.url().startsWith(API) && r.method() !== 'OPTIONS') asked += 1; });
+  if (!live) await replayGradBuddy(page, script.gradbuddy.student);
   await page.goto(base, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => typeof window.__unborrow?.set === 'function', null, { timeout: 5000 }).catch(() => fail('window.__unborrow.set is missing'));
@@ -140,6 +157,8 @@ async function run(browser, base) {
   // ---- small helpers over the page ----
   const mouse = { x: viewport.width * 0.615, y: viewport.height * 0.94 };
   let downloadPath = null;
+  let answer = null; // GradBuddy's plans, once they are on the page
+  const textOf = (sel) => page.evaluate((s) => document.querySelector(s).textContent.replace(/\s+/g, ' ').trim(), sel);
   const rect = (sel) => page.evaluate((s) => {
     const r = document.querySelector(s).getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
@@ -339,6 +358,51 @@ async function run(browser, base) {
       const y = await page.evaluate((s) => window.scrollY + document.querySelector(s).getBoundingClientRect().top, target);
       await scrollTo(y - 24, 700);
     },
+    // The sample button looks up the college and its majors before the form is full.
+    filled: async () => {
+      const { student } = script.gradbuddy;
+      const want = [['#gb-state', student.state], ['#gb-college', student.college], ['#gb-major', student.major], ['#gb-income', String(student.income)]];
+      const read = () => page.evaluate((list) => list.map(([s]) => {
+        const e = document.querySelector(s);
+        return [e.value, e.selectedOptions?.[0]?.textContent.trim()];
+      }), want);
+      const wrong = async () => { const got = await read(); return want.findIndex(([, value], i) => !got[i].includes(value)); };
+      for (let i = 0; i < 100 && (await wrong() >= 0 || await page.evaluate(() => document.querySelector('#gb-ask').disabled)); i += 1) await sleep(100);
+      const at = await wrong();
+      if (at >= 0) fail(`The sample button did not fill ${want[at][0]} with "${want[at][1]}". The page says: ${await textOf('#gb-status')}`);
+    },
+    // Press the button and time the answer from that moment, while the narration goes on.
+    ask: async ({ target, seconds }) => {
+      await actions.click({ target, seconds });
+      const pressed = performance.now();
+      const clockThen = now();
+      answer = page.waitForFunction((list) => list.every((s) => {
+        const e = document.querySelector(s);
+        return e.dataset.borrowed && e.dataset.repaid && e.getClientRects().length;
+      }), script.gradbuddy.spoken.map((p) => p.target), { timeout: 45_000 }).then(() => ({ took: (performance.now() - pressed) / 1000, clockThen }), () => null);
+    },
+    // Both plans have to be on screen before their amounts are spoken, and round to the same thousands.
+    answers: async ({ within }, due) => {
+      const got = await answer;
+      if (!got) fail(`GradBuddy gave no answer to show. The page says: ${await textOf('#gb-status')}`);
+      const room = due + within - got.clockThen;
+      console.log(`  GradBuddy answered in ${got.took.toFixed(1)}s (${live ? 'real service' : 'saved answers'}), the narration leaves ${room.toFixed(1)}s`);
+      if (got.took > room) fail(`GradBuddy took ${got.took.toFixed(1)}s and the narration leaves ${room.toFixed(1)}s. Record again.`);
+      const plans = [];
+      for (const { target, ...spoken } of script.gradbuddy.spoken) {
+        const shown = await page.evaluate((s) => ({ ...document.querySelector(s).dataset }), target);
+        for (const [what, words] of Object.entries(spoken)) {
+          if (Math.round(Number(shown[what]) / 1000) * 1000 !== words) fail(`Narration is out of date: GradBuddy now says $${shown[what]} ${what} in ${target}, script.json says about $${words}`);
+        }
+        plans.push(shown);
+        console.log(`  fact ok: ${target} $${shown.borrowed} borrowed, $${shown.repaid} repaid`);
+      }
+      const sentence = await textOf('#gb-difference');
+      for (const what of ['borrowed', 'repaid']) {
+        const gap = dollars(Math.round(Number(plans[0][what]) - Number(plans[1][what])) * 100, { whole: true });
+        if (!sentence.includes(gap)) fail(`#gb-difference does not say ${gap} less ${what}: "${sentence}"`);
+      }
+    },
     closeDetails: ({ target }) => page.evaluate((s) => { document.querySelector(s).open = false; }, target),
   };
 
@@ -351,16 +415,23 @@ async function run(browser, base) {
 
   // ---- record ----
   const shots = [];
+  let size;
   const cdp = await context.newCDPSession(page);
   cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
     cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
     const name = `${String(shots.length).padStart(6, '0')}.jpg`;
-    writeFileSync(join(frames, name), Buffer.from(data, 'base64'));
+    const image = Buffer.from(data, 'base64');
+    size ??= jpegSize(image);
+    if (!rehearse) writeFileSync(join(frames, name), image);
     shots.push({ name, t: metadata.timestamp });
   });
-  if (!rehearse) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 1920, maxHeight: appHeight, everyNthFrame: 1 });
-  for (let i = 0; !rehearse && i < 100 && !shots.length; i += 1) { await page.mouse.move(mouse.x + (i % 2), mouse.y); await sleep(30); }
-  if (!rehearse && !shots.length) fail('The browser sent no frames');
+  // The page is a fraction of a pixel taller than its band. A tighter height limit would shrink the whole frame to 1919.
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+  for (let i = 0; i < 100 && !shots.length; i += 1) { await page.mouse.move(mouse.x + (i % 2), mouse.y); await sleep(30); }
+  if (!shots.length) fail('The browser sent no frames');
+  if (size !== `1920x${appHeight}`) fail(`The browser sends ${size} frames, not 1920x${appHeight}`);
+  console.log(`frames ok: ${size}`);
+  if (rehearse) await cdp.send('Page.stopScreencast');
 
   const t0 = Date.now() / 1000;
   const timeline = [];
@@ -381,7 +452,7 @@ async function run(browser, base) {
       const due = speechAt + plan.lines[a.line].start + (a.offset || 0);
       await waitUntil(due);
       if (a.offset && now() - due > 0.35) console.warn(`  note: ${scene.id} ${a.do} starts ${(now() - due).toFixed(2)}s late`);
-      await actions[a.do](a);
+      await actions[a.do](a, due);
     }
     const over = now() - (clock + plan.hold);
     if (over > 0.05) fail(`${scene.id}: its actions run ${over.toFixed(2)}s past the narration`);
@@ -393,6 +464,7 @@ async function run(browser, base) {
   await waitUntil(clock);
   if (!rehearse) await cdp.send('Page.stopScreencast');
   if (pageErrors.length) fail(`The page logged errors while recording:\n${pageErrors.join('\n')}`);
+  console.log(`GradBuddy requests: ${asked} ${live ? 'to the real service' : 'answered from the saved file'}`);
   if (rehearse) { console.log(`rehearsal ok, ${clock.toFixed(2)}s planned`); return; }
 
   // Each frame is shown until the next one was painted.

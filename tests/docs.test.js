@@ -1,10 +1,12 @@
-// The documents repeat the sample's results and the published figures. These tests work both out
-// again from the code, so a changed figure or sample can't leave an old number behind in the text.
+// The documents repeat the sample's results, the published figures and GradBuddy's saved answers.
+// These tests work them out again from the code and the saved file, so a change to any of them
+// can't leave an old number behind in the text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { addMonths, compare, dollars, spareCash } from '../src/core.js';
 import { FIGURES } from '../src/figures.js';
+import { summarize } from '../src/gradbuddy.js';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const DOCS = ['README.md', 'submission/EXPLAIN.md', 'submission/FORM.md'];
@@ -83,5 +85,51 @@ test('README lists every published figure with its current value and link', () =
     const row = lines.find((line) => line.includes(FIGURES[name].url));
     assert.ok(row, `README has a table row that links to the source for ${name}`);
     assert.ok(row.split('|').some((cell) => cell.trim().startsWith(value)), `README row for ${name} should show ${value}`);
+    assert.ok(row.includes(`[${FIGURES[name].source}]`), `README row for ${name} should name its source`);
+    assert.ok(row.includes(FIGURES[name].date), `README row for ${name} should show its date`);
+    // The text under the table says every one of these pages was opened and read.
+    assert.equal(FIGURES[name].checked, 'primary', `${name} was read at the source`);
+  }
+});
+
+test('the GradBuddy numbers in the documents are the ones it really gave', () => {
+  const saved = JSON.parse(read('tests/fixtures/gradbuddy-2026-12-25.json'));
+  const [full, less] = [saved.full, saved.less].map(({ response }) => {
+    const { borrowed, repaid } = summarize(response);
+    return { borrowed: Math.round(borrowed * 100), repaid: Math.round(repaid * 100) };
+  });
+  const person = saved.full.response.person;
+  const perTerm = ((person.other_expenses - saved.less.request.person.other_expenses) * 100) / 2;
+  const results = [
+    full.borrowed, full.repaid, less.borrowed, less.repaid,
+    full.borrowed - less.borrowed, full.repaid - less.repaid,
+    saved.full.request.person.family_income * 100, perTerm,
+  ].map((amount) => dollars(amount, { whole: true }));
+
+  for (const name of DOCS) {
+    const section = read(name).split(/^(?=## )/m).find((part) => /^## .*GradBuddy/.test(part));
+    assert.ok(section, `${name} has a GradBuddy section`);
+    const shown = section.match(/\$\d+(?:,\d{3})*(?:\.\d+)?/g);
+    for (const money of results) assert.ok(shown.includes(money), `${name} should show ${money}`);
+    for (const money of shown) assert.ok(results.includes(money), `${name} shows ${money}, which is not in the saved answers`);
+    assert.match(section, /GradBuddy's estimates/, `${name} says whose estimates they are`);
+    assert.match(section, /private loan at 10%/, `${name} says a private loan is part of them`);
+  }
+
+  // "The whole difference comes off that loan."
+  const privateLoan = ({ response }) => response.headline.breakdown.loans.find((l) => /private/i.test(l.name)).borrowed;
+  assert.equal(privateLoan(saved.full) - privateLoan(saved.less), Math.round((full.borrowed - less.borrowed) / 100));
+  // "GradBuddy raises college costs by 3.3% a year", over four years.
+  const grown = [0, 1, 2, 3].reduce((sum, year) => sum + 2 * perTerm * 1.033 ** year, 0);
+  assert.equal(Math.round(grown), full.borrowed - less.borrowed);
+});
+
+test('every project file the documents name exists', () => {
+  for (const name of [...DOCS, 'STATUS.md']) {
+    const text = read(name).replace(/^```[\s\S]*?^```/gm, '');
+    for (const [, path] of text.matchAll(/`([\w.-]+(?:\/[\w.-]+)*\/?)`/g)) {
+      if (!path.includes('/') && !/\.(md|js|mjs|json|html|css|toml|yml|png|mp4|srt)$/.test(path)) continue;
+      assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `${name} names ${path}`);
+    }
   }
 });

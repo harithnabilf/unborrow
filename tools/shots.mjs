@@ -1,15 +1,17 @@
 // Makes submission/thumb.png (3:2) and three screenshots from the real app.
 //   node tools/shots.mjs          needs Playwright with Chromium
-// It uses the same sample as the video, from tools/video/script.json.
+// It uses the same samples as the video, from tools/video/script.json. The GradBuddy
+// answers are the real ones saved in tests/fixtures, so this never calls the service.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { replayGradBuddy } from './video/gradbuddy-replay.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = (name) => `${root}submission/${name}.png`;
-const { sample } = JSON.parse(readFileSync(new URL('./video/script.json', import.meta.url), 'utf8'));
+const { sample, gradbuddy } = JSON.parse(readFileSync(new URL('./video/script.json', import.meta.url), 'utf8'));
 const port = 4287;
 const server = spawn(process.execPath, [`${root}tools/serve.js`], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ready) => server.stdout.once('data', ready));
@@ -17,6 +19,7 @@ const browser = await chromium.launch();
 
 async function open(viewport, state, scale = 1) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale });
+  await replayGradBuddy(page, gradbuddy.student);
   await page.goto(`http://localhost:${port}/`);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate((s) => window.__unborrow.set(s), { ...sample, ...state });
@@ -31,10 +34,17 @@ try {
   page = await open(desktop, { tear: 1000, day: 121 });
   await page.screenshot({ path: out('screenshot-2-payment') });
   page = await open(desktop, { tear: 1000, day: 40 });
-  await page.evaluate(() => { document.querySelector('#sources').open = true; });
-  await page.evaluate(() => window.scrollTo(0, document.querySelector('#sources').getBoundingClientRect().top + window.scrollY - 60));
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: out('screenshot-3-sources') });
+  await page.click('#gb-sample');
+  await page.waitForFunction((major) => {
+    const [pick, ask] = ['#gb-major', '#gb-ask'].map((s) => document.querySelector(s));
+    return pick.selectedOptions[0]?.textContent.trim() === major && !ask.disabled;
+  }, gradbuddy.student.major);
+  await page.click('#gb-ask');
+  await page.waitForSelector('#gb-less[data-repaid]');
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => { document.activeElement.blur(); document.querySelector('#gradbuddy').scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: out('screenshot-3-gradbuddy') });
 
   // Thumbnail: the real receipt, enlarged, beside the name.
   page = await open(desktop, { tear: 1000, day: 40 }, 2);

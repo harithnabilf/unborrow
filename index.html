@@ -6,8 +6,6 @@
 <title>Unborrow: send back the student loan money you don't need</title>
 <meta name="description" content="Tear the part you don't need off your student loan and see what it costs to send it back in time, send it late, or keep it.">
 <meta name="theme-color" content="#123C32">
-<!-- "on" only where worker/index.js is deployed behind this page. -->
-<meta name="gradbuddy" content="off">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preload" href="./fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/martian-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -127,23 +125,100 @@
   </div>
 </main>
 
+<section class="degree" id="gradbuddy" aria-labelledby="gb-title">
+  <div>
+    <h2 id="gb-title">What if you borrowed this much less every term?</h2>
+    <p class="lede" id="gb-amount"></p>
+    <form id="gb-form" novalidate>
+      <div class="wide" id="gb-sample-row">
+        <button type="button" id="gb-sample">Use a sample student</button>
+        <p class="hint" id="gb-sample-note">From GradBuddy's documentation</p>
+        <p class="sample" id="gb-sample-on" hidden>GradBuddy's sample student</p>
+      </div>
+      <div class="field">
+        <label for="gb-state">Your home state</label>
+        <select id="gb-state" autocomplete="off" aria-describedby="gb-note">
+            <option value="">Choose</option>
+            <option value="AL">Alabama</option><option value="AK">Alaska</option><option value="AZ">Arizona</option><option value="AR">Arkansas</option>
+            <option value="CA">California</option><option value="CO">Colorado</option><option value="CT">Connecticut</option><option value="DE">Delaware</option>
+            <option value="DC">District of Columbia</option><option value="FL">Florida</option><option value="GA">Georgia</option><option value="HI">Hawaii</option>
+            <option value="ID">Idaho</option><option value="IL">Illinois</option><option value="IN">Indiana</option><option value="IA">Iowa</option>
+            <option value="KS">Kansas</option><option value="KY">Kentucky</option><option value="LA">Louisiana</option><option value="ME">Maine</option>
+            <option value="MD">Maryland</option><option value="MA">Massachusetts</option><option value="MI">Michigan</option><option value="MN">Minnesota</option>
+            <option value="MS">Mississippi</option><option value="MO">Missouri</option><option value="MT">Montana</option><option value="NE">Nebraska</option>
+            <option value="NV">Nevada</option><option value="NH">New Hampshire</option><option value="NJ">New Jersey</option><option value="NM">New Mexico</option>
+            <option value="NY">New York</option><option value="NC">North Carolina</option><option value="ND">North Dakota</option><option value="OH">Ohio</option>
+            <option value="OK">Oklahoma</option><option value="OR">Oregon</option><option value="PA">Pennsylvania</option><option value="PR">Puerto Rico</option>
+            <option value="RI">Rhode Island</option><option value="SC">South Carolina</option><option value="SD">South Dakota</option><option value="TN">Tennessee</option>
+            <option value="TX">Texas</option><option value="UT">Utah</option><option value="VT">Vermont</option><option value="VA">Virginia</option>
+            <option value="WA">Washington</option><option value="WV">West Virginia</option><option value="WI">Wisconsin</option><option value="WY">Wyoming</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gb-income">Yearly family income</label>
+        <span class="money"><input id="gb-income" type="number" inputmode="decimal" min="0" max="10000000" step="any" autocomplete="off" aria-describedby="gb-note"></span>
+      </div>
+      <p class="hint wide" id="gb-note">Only colleges in your home state are listed. Income is before taxes.</p>
+      <div class="field wide">
+        <label for="gb-college">College</label>
+        <select id="gb-college" autocomplete="off" disabled><option value="">Choose a state first</option></select>
+      </div>
+      <div class="field wide">
+        <label for="gb-major">Major</label>
+        <select id="gb-major" autocomplete="off" disabled><option value="">Choose a college first</option></select>
+      </div>
+      <button type="submit" id="gb-ask" aria-describedby="gb-sends">Ask GradBuddy for both plans</button>
+    </form>
+    <p id="gb-status" role="status" aria-live="polite"></p>
+    <p class="fine" id="gb-sends">Choosing a state or a college asks GradBuddy for its lists. The button sends GradBuddy the college, degree type, major, state and family income, then the lower costs with GradBuddy's own grant and pay estimates.</p>
+  </div>
+
+  <div class="plans" id="gb-plans">
+    <div class="pair">
+      <div class="plan" id="gb-full">
+        <div class="paper">
+          <h3 id="gb-full-title">As estimated</h3>
+          <dl aria-labelledby="gb-full-title">
+            <div class="sum"><dt>Borrowed</dt><dd data-part="borrowed"></dd></div>
+            <div class="sum"><dt>Repaid after graduating</dt><dd data-part="repaid"></dd></div>
+            <div class="row"><dt>Degree</dt><dd data-part="degree"></dd></div>
+            <div class="row"><dt>Private loan</dt><dd data-part="private"></dd></div>
+          </dl>
+          <p class="plan-says" data-part="says" hidden></p>
+          <p class="stamp" data-status="closed" data-part="stamp" hidden>OUT OF DATE</p>
+        </div>
+      </div>
+      <div class="plan" id="gb-less">
+        <div class="paper">
+          <h3 id="gb-less-title">Less every term</h3>
+          <dl aria-labelledby="gb-less-title">
+            <div class="sum"><dt>Borrowed</dt><dd data-part="borrowed"></dd></div>
+            <div class="sum"><dt>Repaid after graduating</dt><dd data-part="repaid"></dd></div>
+            <div class="row"><dt>Degree</dt><dd data-part="degree"></dd></div>
+            <div class="row"><dt>Private loan</dt><dd data-part="private"></dd></div>
+          </dl>
+          <p class="plan-says" data-part="says" hidden></p>
+          <p class="stamp" data-status="closed" data-part="stamp" hidden>OUT OF DATE</p>
+        </div>
+      </div>
+    </div>
+    <p id="gb-difference" aria-live="polite" hidden></p>
+    <p class="fine" id="gb-details" hidden></p>
+    <p id="gb-more" hidden><a id="gb-link" target="_blank" rel="noopener">See the full plan, as estimated, on GradBuddy</a></p>
+    <p class="fine">These are GradBuddy's estimates for the whole degree, not ours. The second plan assumes the same amount less every term, two terms a year. GradBuddy raises college costs a little each year, so that amount grows a little too. GradBuddy is a separate loan planner, and the rest of this page works without it.</p>
+  </div>
+</section>
+
 <div class="below">
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Before you send anything back</h2>
     <ul>
       <li><strong>Check what you still need first.</strong> Count rent, food and anything else due before your next loan money arrives. If you are not sure, talk to your aid office before you send anything.</li>
       <li><strong>The deadline is not the main thing.</strong> Most of the saving comes from owing less. If you miss the window, paying the spare money back early still helps.</li>
-      <li><strong>Treat day <span id="safe-day"></span> as the last safe day.</strong> Sources word day <span data-fig="window"></span> differently, so ask your school to confirm it.</li>
+      <li><strong>Treat day <span id="safe-day"></span> as the last safe day.</strong> The federal handbook words day <span data-fig="window"></span> two ways, so ask your school to confirm it.</li>
       <li><strong>Ask about next term too.</strong> If you had spare money this term, you can ask your aid office about borrowing less next term. The message you copy here includes that question.</li>
-      <li><strong>These are estimates, not financial advice.</strong> They cover US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027, and nothing else. <span id="privacy">What you type stays in this page.</span></li>
+      <li><strong>These are estimates, not financial advice.</strong> They cover US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027, and nothing else. What you type stays in this page unless you use the GradBuddy section above.</li>
     </ul>
-  </section>
-
-  <section id="gradbuddy" aria-labelledby="gb-title" hidden>
-    <h2 id="gb-title">Compare with a GradBuddy plan</h2>
-    <p>GradBuddy is a separate service. Nothing is sent to it until you press the button. This sends your loan cash, the amount torn off, your dates and your loan type.</p>
-    <button type="button" id="gb-ask">Ask GradBuddy</button>
-    <pre id="gb-answer" role="status" aria-live="polite" tabindex="0" hidden></pre>
   </section>
 
   <details id="sources">

@@ -41,94 +41,111 @@ The long receipt is the loan money. Drag the
 dotted line up, and the spare part tears off.
 
 10
-00:00:50,289 --> 00:00:54,713
-It stops at the money the student said
-they need, so rent and food stay put.
+00:00:50,289 --> 00:00:53,901
+It stops at the money they need, so rent and food stay put.
 
 11
-00:00:55,413 --> 00:00:59,320
+00:00:54,601 --> 00:00:58,508
 Day 40 is inside the window, so
 the strip is stamped cancelled.
 
 12
-00:00:59,400 --> 00:01:06,596
-The $10.68 loan fee and the $7.22
-of interest so far are struck out.
+00:00:58,588 --> 00:01:04,326
+The loan fee, $10.68, and the interest
+so far, $7.22, are struck out.
 
 13
-00:01:07,296 --> 00:01:12,088
+00:01:05,026 --> 00:01:09,818
 Now turn the day dial. Day 119 is
 the last day the app calls safe.
 
 14
-00:01:12,168 --> 00:01:19,144
-Sources word day 120 differently, so the stamp says to
-confirm, and the lines through the fee and interest fade.
+00:01:09,898 --> 00:01:14,833
+The federal handbook words day 120 in
+two ways, so the stamp says to confirm.
 
 15
-00:01:19,224 --> 00:01:25,242
-One day later, it slams over to payment. The lines
-come off, so the fee and interest count again.
+00:01:14,913 --> 00:01:19,456
+One day later, it changes to payment,
+and the fee and interest count again.
 
 16
-00:01:25,942 --> 00:01:32,823
+00:01:20,156 --> 00:01:27,037
 The deadline is the smaller part. Missing it
 by a day leaves about $33 owed on this $1,000.
 
 17
-00:01:32,903 --> 00:01:40,153
-Keep the $1,000 and pay it back over ten years
-after school, and the total is about $1,696.
+00:01:27,117 --> 00:01:33,472
+Keep it, pay it back over ten years after
+school, and the total is about $1,696.
 
 18
-00:01:40,233 --> 00:01:45,452
-So most of the saving comes from owing less, and
-sending spare money back late can still help.
+00:01:33,552 --> 00:01:36,019
+So sending spare money back late still helps.
 
 19
-00:01:46,152 --> 00:01:50,645
+00:01:36,719 --> 00:01:42,263
+What about borrowing less every term? The page
+can ask GradBuddy, a separate planning service.
+
+20
+00:01:42,343 --> 00:01:50,074
+GradBuddy's estimates for its own sample student
+are about $49,000 borrowed and $67,000 repaid.
+
+21
+00:01:50,154 --> 00:01:56,373
+Borrow $1,000 less each term, and
+they are about $41,000 and $52,000.
+
+22
+00:01:56,453 --> 00:01:59,601
+Both include a private loan, which is part of the gap.
+
+23
+00:02:00,301 --> 00:02:04,794
 When the student decides, they can copy
 a message for the financial aid office.
 
-20
-00:01:50,726 --> 00:01:55,842
+24
+00:02:04,875 --> 00:02:09,991
 It asks the school to cancel this part of the
 loan, and asks how to borrow less next term.
 
-21
-00:01:55,922 --> 00:02:01,416
+25
+00:02:10,071 --> 00:02:15,565
 They can also download a calendar file with
 two reminders. The app itself moves no money.
 
-22
-00:02:02,116 --> 00:02:08,939
-Unborrow is a static web page. The math is a small
-set of pure functions, checked by automated tests.
+26
+00:02:16,265 --> 00:02:20,411
+Unborrow is a static web page.
+Automated tests check the math.
 
-23
-00:02:09,019 --> 00:02:15,349
-Each published rate and rule is kept in one file, with
-its source and date, and listed in the sources panel.
+27
+00:02:20,491 --> 00:02:24,934
+Each published figure was read at its
+source, and the sources panel links to it.
 
-24
-00:02:15,429 --> 00:02:18,321
+28
+00:02:25,014 --> 00:02:27,906
 It was built with Claude Code and AI agents.
 
-25
-00:02:19,021 --> 00:02:28,314
-It covers US federal undergraduate Direct Loans
-first disbursed from July 1, 2026 to June 30, 2027.
+29
+00:02:28,606 --> 00:02:35,668
+It covers US federal undergraduate Direct
+Loans for the 2026 to 2027 loan year.
 
-26
-00:02:28,394 --> 00:02:33,864
+30
+00:02:35,748 --> 00:02:41,218
 The results are estimates, not financial advice.
 The school confirms the dates and amounts.
 
-27
-00:02:34,564 --> 00:02:38,160
+31
+00:02:41,918 --> 00:02:45,514
 Unborrow. Keep what you need, and
 see what the rest really costs.
 
-28
-00:02:38,240 --> 00:02:40,315
+32
+00:02:45,594 --> 00:02:47,669
 The voice in this video is synthetic.

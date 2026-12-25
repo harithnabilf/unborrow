@@ -21,15 +21,29 @@ So the $1,000 kept costs **$696.07 extra**. Sent on day 121 as a payment, $32.51
 
 **The key point:** most of the benefit comes from owing less. The deadline is the smaller part.
 
+## How did you use the GradBuddy API?
+
+The receipt covers one term. The panel asks the bigger question: "What if you borrowed this much less every term?" The student picks a state, college and major and enters family income. The page then asks GradBuddy for two plans: the degree as GradBuddy estimates it, and the same student with the torn-off amount taken out of living costs every term. It shows two receipts side by side, one sentence on the difference, and a link to the full plan on GradBuddy.
+
+It was tested against the real service on December 25, 2026, with GradBuddy's own sample student (University of Minnesota-Twin Cities, Economics, $48,000 family income) and $1,000 less a term. GradBuddy's estimates for the whole degree:
+
+- **As it stands:** borrow $49,008, repay $67,309.
+- **Less every term:** borrow $40,604, repay $52,466.
+- **Difference:** $8,405 less borrowed, $14,843 less repaid.
+
+Always call these GradBuddy's estimates. They include a private loan at 10%, and the whole difference comes off that loan, which is part of why the gap is so large.
+
+It needs no key and no server of our own. The browser calls GradBuddy only when the student uses the panel, and the rest of the page works without it.
+
 ## File map
 
 - `src/core.js`: the four formulas and the day 119, 120, 121 rule. It never touches the page or reads the clock.
 - `src/figures.js`: rate, fee, window, grace period and plan length, each with a source.
 - `src/outputs.js`: the message to the school and the calendar reminder.
-- `index.html` and `src/app.js`: the page, and the script that reads the inputs and today's date, calls `core.js` and draws the receipt.
+- `src/gradbuddy.js`: the requests to GradBuddy.
+- `index.html` and `src/app.js`: the page, and the script that reads the inputs and today's date, calls `src/core.js` and draws the receipt.
 - `tests/`: checks, run with `npm test`.
 - `tools/serve.js`: the local server, run with `npm start`.
-- `worker/`: the optional GradBuddy connection, untested.
 
 ## Why it is built this way
 
@@ -38,17 +52,17 @@ So the $1,000 kept costs **$696.07 extra**. Sent on day 121 as a payment, $32.51
 - **Whole cents in and out:** cash plus fee equals the amount borrowed exactly. The payment steps keep fractions of a cent and round only at the end, so small errors do not build up.
 - **Math apart from the page:** it can be tested without a browser, and gives the same answer on any day.
 - **No framework or AI model:** the answer is a formula, so the same input always gives the same result.
-- **Day 119 as the safe day:** the federal handbook words day 120 in two ways, so the app picks the careful reading.
+- **Day 119 as the safe day:** the federal handbook calls money back "within 120 days" a cancellation and "120 days or more" a payment. Day 120 fits both, so the app picks the careful reading.
 
 ## Weak points
 
-- The figures were seen in search results. The source pages were not opened during the build. Open the README links before you present.
-- The GradBuddy part has never run against the real service.
+- GradBuddy's numbers are its own estimates. A student with only federal loans would likely see a smaller gap than the sample.
+- The panel needs GradBuddy's service to be up, and it lists only colleges in the student's home state.
 - No students have tried it yet.
 - It covers only US federal undergraduate Direct Loans, subsidized and unsubsidized, from one loan year.
 - It assumes a 10-year plan and one slice of a larger loan. Real bills will differ.
 
-## Six likely questions
+## Five more likely questions
 
 **1. If the deadline is only worth about $33, why build around it?**
 Until then the student can still undo that part of the loan, so it is a good time to ask what they need. The app says plainly that owing less matters more, and its message to the school asks about a smaller loan next term.
@@ -57,13 +71,10 @@ Until then the student can still undo that part of the loan, so it is a good tim
 Some students need it for rent or food. The app subtracts needs first. If nothing is spare, there is nothing to tear off.
 
 **3. How do you know the numbers are right?**
-The tests compare the code with answers worked out a second way. During the build a fact check caught an old rule in the math (interest added to the loan when repayment starts), and it was corrected. The published figures are listed with sources, but they were confirmed only through search results. They are estimates.
+The tests compare the code with answers worked out a second way. During the build a fact check caught an old rule in the math (interest added to the loan when repayment starts), and it was corrected. The source of each of the five published figures was opened and read on December 25, 2026, and the README links to all of them. The results are still estimates.
 
 **4. What changes for a subsidized loan?**
 No interest is charged during school or the six-month grace period. The $1,000 kept costs $378.36 extra instead of $696.07, and sent late it leaves only the $10.68 fee owing.
 
-**5. Did you use the GradBuddy API?**
-There is an optional connection, but it is untested and ships switched off, so the page never contacts it. The app works without it.
-
-**6. How much did AI do?**
+**5. How much did AI do?**
 Claude Code and AI agents wrote the code, tests, text and video under my direction. The narration is a synthetic voice. No AI runs inside the app.

@@ -1,5 +1,5 @@
-// The live site is a copy made by one command, written in two places. These tests run it
-// and check that everything the page loads is in the copy.
+// The live site is a copy made by one command in the Pages workflow. This test runs it
+// and checks that everything the page loads is in the copy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (name) => readFileSync(join(root, name), 'utf8');
-const command = read('wrangler.toml').match(/^command = '''(.+)'''$/m)?.[1];
+const command = read('.github/workflows/pages.yml').match(/^ +(node -e ".+")$/m)?.[1];
 
 /** Files the page needs, found by following links, imports and url(...) from index.html. */
 function loadedFiles(site) {
@@ -32,12 +32,8 @@ function loadedFiles(site) {
   return [...seen];
 }
 
-test('GitHub Pages and Cloudflare copy the files with the same command', () => {
-  assert.ok(command, 'wrangler.toml has a build command');
-  assert.ok(read('.github/workflows/pages.yml').includes(command));
-});
-
 test('the published copy has everything the page loads, and nothing private', () => {
+  assert.ok(command, 'pages.yml has the copy command');
   const work = mkdtempSync(join(tmpdir(), 'unborrow-'));
   try {
     for (const name of readdirSync(root)) {
@@ -46,10 +42,10 @@ test('the published copy has everything the page loads, and nothing private', ()
     execSync(command, { cwd: work, stdio: 'pipe' });
     const site = join(work, 'dist');
     const files = loadedFiles(site);
-    for (const file of ['styles.css', 'src/app.js', 'src/core.js', 'src/figures.js', 'src/outputs.js']) assert.ok(files.includes(file), `found ${file}`);
+    for (const file of ['styles.css', 'src/app.js', 'src/core.js', 'src/figures.js', 'src/outputs.js', 'src/gradbuddy.js']) assert.ok(files.includes(file), `found ${file}`);
     assert.ok(files.some((file) => file.endsWith('.woff2')), 'found the fonts');
     for (const file of files) assert.ok(existsSync(join(site, file)), `${file} is loaded by the page but not published`);
-    for (const name of ['tests', 'tools', 'worker', 'submission', 'wrangler.toml', '.env.example', 'package.json']) assert.ok(!existsSync(join(site, name)), `${name} should not be published`);
+    for (const name of ['tests', 'tools', 'submission', 'STATUS.md', 'package.json']) assert.ok(!existsSync(join(site, name)), `${name} should not be published`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

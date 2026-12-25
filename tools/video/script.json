@@ -11,7 +11,7 @@
     "bandColor": "0x1B1A17",
     "textColor": "F7F2E6"
   },
-  "minSeconds": 130,
+  "minSeconds": 140,
   "maxSeconds": 170,
   "sample": {
     "loanCash": 2400,
@@ -43,6 +43,13 @@
     { "what": "still owed after a day 121 payment, spoken as about $33", "path": "late.stillOwed", "day": 121, "cents": 3300, "within": 50 },
     { "what": "total repaid if kept, spoken as about $1,696", "path": "kept.totalRepaid", "day": 121, "cents": 169600, "within": 50 }
   ],
+  "gradbuddy": {
+    "student": { "state": "MN", "college": "University of Minnesota-Twin Cities", "major": "Economics", "income": 48000 },
+    "spoken": [
+      { "target": "#gb-full", "borrowed": 49000, "repaid": 67000 },
+      { "target": "#gb-less", "borrowed": 41000, "repaid": 52000 }
+    ]
+  },
   "scenes": [
     {
       "id": "01-division",
@@ -116,7 +123,7 @@
           "text": "The long receipt is the loan money. Drag the dotted line up, and the spare part tears off."
         },
         {
-          "text": "It stops at the money the student said they need, so rent and food stay put."
+          "text": "It stops at the money they need, so rent and food stay put."
         }
       ],
       "actions": [
@@ -133,8 +140,8 @@
           "say": "Day forty is inside the window, so the strip is stamped cancelled."
         },
         {
-          "text": "The $10.68 loan fee and the $7.22 of interest so far are struck out.",
-          "say": "The ten dollar and sixty-eight cent loan fee, and the seven dollars and twenty-two cents of interest so far, are struck out."
+          "text": "The loan fee, $10.68, and the interest so far, $7.22, are struck out.",
+          "say": "The loan fee, ten dollars sixty-eight, and the interest so far, seven twenty-two, are struck out."
         }
       ],
       "actions": [
@@ -153,11 +160,11 @@
           "say": "Now turn the day dial. Day one nineteen is the last day the app calls safe."
         },
         {
-          "text": "Sources word day 120 differently, so the stamp says to confirm, and the lines through the fee and interest fade.",
-          "say": "Sources word day one twenty differently, so the stamp says to confirm, and the lines through the fee and interest fade."
+          "text": "The federal handbook words day 120 in two ways, so the stamp says to confirm.",
+          "say": "The federal handbook words day one twenty in two ways, so the stamp says to confirm."
         },
         {
-          "text": "One day later, it slams over to payment. The lines come off, so the fee and interest count again."
+          "text": "One day later, it changes to payment, and the fee and interest count again."
         }
       ],
       "actions": [
@@ -180,11 +187,11 @@
           "say": "The deadline is the smaller part. Missing it by a day leaves about thirty-three dollars owed on this one thousand."
         },
         {
-          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,696.",
-          "say": "Keep the thousand and pay it back over ten years after school, and the total is about sixteen hundred and ninety-six dollars."
+          "text": "Keep it, pay it back over ten years after school, and the total is about $1,696.",
+          "say": "Keep it, pay it back over ten years after school, and the total is about sixteen hundred and ninety-six dollars."
         },
         {
-          "text": "So most of the saving comes from owing less, and sending spare money back late can still help."
+          "text": "So sending spare money back late still helps."
         }
       ],
       "actions": [
@@ -194,7 +201,38 @@
       ]
     },
     {
-      "id": "08-outputs",
+      "id": "08-gradbuddy",
+      "lines": [
+        {
+          "text": "What about borrowing less every term? The page can ask GradBuddy, a separate planning service."
+        },
+        {
+          "text": "GradBuddy's estimates for its own sample student are about $49,000 borrowed and $67,000 repaid.",
+          "say": "Grad Buddy's estimates for its own sample student are about forty-nine thousand dollars borrowed and sixty-seven thousand repaid."
+        },
+        {
+          "text": "Borrow $1,000 less each term, and they are about $41,000 and $52,000.",
+          "say": "Borrow one thousand dollars less each term, and they are about forty-one thousand, and fifty-two thousand."
+        },
+        {
+          "text": "Both include a private loan, which is part of the gap."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#gb-title", "#gb-ask", "#gb-less" ], "seconds": 1.0 },
+        { "line": 0, "offset": 1.2, "do": "click", "target": "#gb-sample", "seconds": 0.7 },
+        { "line": 0, "do": "filled" },
+        { "line": 0, "offset": 2.9, "do": "ask", "target": "#gb-ask", "seconds": 0.6 },
+        { "line": 1, "offset": 0.2, "do": "answers", "within": 2.6 },
+        { "line": 1, "do": "frame", "targets": [ "#gb-less", "#gb-difference" ], "seconds": 0.8 },
+        { "line": 1, "offset": 2.6, "do": "point", "target": "#gb-full", "seconds": 0.8, "beside": true },
+        { "line": 2, "offset": 0.4, "do": "point", "target": "#gb-less", "seconds": 0.8, "beside": true },
+        { "line": 2, "offset": 4.2, "do": "point", "target": "#gb-difference", "seconds": 0.8, "beside": true },
+        { "line": 3, "offset": 0.2, "do": "point", "target": "#gb-details", "seconds": 0.8, "beside": true }
+      ]
+    },
+    {
+      "id": "09-outputs",
       "lines": [
         {
           "text": "When the student decides, they can copy a message for the financial aid office."
@@ -207,23 +245,24 @@
         }
       ],
       "actions": [
-        { "line": 0, "do": "dial", "day": 40, "seconds": 1.3 },
-        { "line": 0, "offset": 1.4, "do": "frame", "targets": [ "#copy-message", "#download-ics" ], "seconds": 0.4 },
-        { "line": 0, "offset": 1.9, "do": "click", "target": "#copy-message", "seconds": 0.7 },
-        { "line": 0, "offset": 2.8, "do": "showClipboard", "title": "What was copied", "must": [ "February 24, 2027", "cancellation" ], "mark": "Can I also lower the amount of my loan for next term?" },
+        { "line": 0, "do": "frame", "targets": [ "#day", "#dial-face" ], "seconds": 0.7 },
+        { "line": 0, "offset": 0.8, "do": "dial", "day": 40, "seconds": 1.2 },
+        { "line": 0, "offset": 2.1, "do": "frame", "targets": [ "#copy-message", "#download-ics" ], "seconds": 0.4 },
+        { "line": 0, "offset": 2.6, "do": "click", "target": "#copy-message", "seconds": 0.7 },
+        { "line": 0, "offset": 3.6, "do": "showClipboard", "title": "What was copied", "must": [ "February 24, 2027", "cancellation" ], "mark": "Can I also lower the amount of my loan for next term?" },
         { "line": 1, "offset": 2.4, "do": "highlight" },
         { "line": 2, "do": "download", "target": "#download-ics", "seconds": 0.8 },
         { "line": 2, "offset": 1.5, "do": "showDownload", "title": "The calendar file", "reminders": 2 }
       ]
     },
     {
-      "id": "09-built",
+      "id": "10-built",
       "lines": [
         {
-          "text": "Unborrow is a static web page. The math is a small set of pure functions, checked by automated tests."
+          "text": "Unborrow is a static web page. Automated tests check the math."
         },
         {
-          "text": "Each published rate and rule is kept in one file, with its source and date, and listed in the sources panel."
+          "text": "Each published figure was read at its source, and the sources panel links to it."
         },
         {
           "text": "It was built with Claude Code and AI agents."
@@ -239,11 +278,11 @@
       ]
     },
     {
-      "id": "10-limits",
+      "id": "11-limits",
       "lines": [
         {
-          "text": "It covers US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027.",
-          "say": "It covers U.S. federal undergraduate Direct Loans first disbursed from July first, twenty twenty-six, to June thirtieth, twenty twenty-seven."
+          "text": "It covers US federal undergraduate Direct Loans for the 2026 to 2027 loan year.",
+          "say": "It covers U.S. federal undergraduate Direct Loans for the twenty twenty-six to twenty twenty-seven loan year."
         },
         {
           "text": "The results are estimates, not financial advice. The school confirms the dates and amounts."
@@ -255,7 +294,7 @@
       ]
     },
     {
-      "id": "11-close",
+      "id": "12-close",
       "lines": [
         {
           "text": "Unborrow. Keep what you need, and see what the rest really costs."
