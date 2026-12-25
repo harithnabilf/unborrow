@@ -97,7 +97,8 @@ async function main() {
     await new Promise((ok, no) => { server.stdout.once('data', ok); server.once('exit', (code) => no(new Error(`Server stopped with code ${code}`))); });
   }
   const { chromium } = loadPlaywright();
-  const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars'] });
+  // The scale has to be set on the browser itself: page-level scaling is lost in the recorded frames.
+  const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars', `--force-device-scale-factor=${1920 / script.view.cssWidth}`] });
   try { await run(browser, base); } finally { await browser.close(); server?.kill(); }
 }
 
@@ -133,7 +134,7 @@ async function run(browser, base) {
   mkdirSync(frames, { recursive: true });
 
   // ---- small helpers over the page ----
-  const mouse = { x: viewport.width * 0.62, y: viewport.height * 0.8 };
+  const mouse = { x: viewport.width * 0.66, y: viewport.height * 0.94 };
   let downloadPath = null;
   const rect = (sel) => page.evaluate((s) => {
     const r = document.querySelector(s).getBoundingClientRect();
@@ -181,24 +182,24 @@ async function run(browser, base) {
     const y = await page.evaluate(() => window.scrollY);
     await scrollTo(y + (top + bottom) / 2 - viewport.height / 2, ms);
   }
-  // Labels go to whichever corner covers none of the tear line, stamp or results.
-  async function showCard({ title, body, mono = false }) {
-    await page.evaluate(([t, b, isMono]) => {
+  // Labels go to whichever corner covers none of the tear line, stamp, results or buttons.
+  async function showCard({ title, body, mono = 0 }) {
+    await page.evaluate(([t, b, monoPx]) => {
       document.getElementById('vid-card')?.remove();
       const el = document.createElement('div');
       el.id = 'vid-card';
       const family = getComputedStyle(document.body).fontFamily;
-      Object.assign(el.style, { position: 'fixed', zIndex: '2147483000', pointerEvents: 'none', background: '#1B1A17', color: '#F7F2E6', padding: '22px 28px', borderRadius: '6px', maxWidth: isMono ? '640px' : '470px', boxShadow: '0 10px 30px rgba(0,0,0,.35)', font: `600 21px/1.4 ${family}` });
+      Object.assign(el.style, { position: 'fixed', zIndex: '2147483000', pointerEvents: 'none', background: '#1B1A17', color: '#F7F2E6', padding: '22px 28px', borderRadius: '6px', maxWidth: '472px', boxShadow: '0 10px 30px rgba(0,0,0,.35)', font: `600 21px/1.4 ${family}` });
       const h = document.createElement('div');
-      Object.assign(h.style, { font: `700 ${isMono ? 19 : 42}px/1.15 ${family}`, marginBottom: '10px' });
+      Object.assign(h.style, { font: `700 ${monoPx ? 21 : 42}px/1.15 ${family}`, marginBottom: '10px' });
       h.textContent = t;
       const p = document.createElement('div');
       Object.assign(p.style, { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
-      if (isMono) p.style.font = '500 14.5px/1.5 "DejaVu Sans Mono", ui-monospace, monospace';
+      if (monoPx) p.style.font = `500 ${monoPx}px/1.45 "DejaVu Sans Mono", ui-monospace, monospace`;
       p.textContent = b;
       el.append(h, p);
       document.documentElement.append(el);
-      const guard = ['#tear-handle', '#stamp', '#out-kept', '#out-late', '#out-cancelled'].map((s) => document.querySelector(s).getBoundingClientRect());
+      const guard = ['#tear-handle', '#stamp', '#out-kept', '#out-late', '#out-cancelled', '#copy-message', '#download-ics', '#done'].map((s) => document.querySelector(s)).filter(Boolean).map((e) => e.getBoundingClientRect());
       const { width: w, height: hgt } = el.getBoundingClientRect();
       const [W, H, m] = [window.innerWidth, window.innerHeight, 28];
       const spots = [[m, H - hgt - m], [W - w - m, H - hgt - m], [m, m], [W - w - m, m], [(W - w) / 2, H - hgt - m], [(W - w) / 2, m]];
@@ -283,7 +284,7 @@ async function run(browser, base) {
     showClipboard: async ({ title }) => {
       const text = await page.evaluate(() => navigator.clipboard.readText());
       if (text.length < 40) fail('The copy button left nothing useful on the clipboard');
-      await showCard({ title, body: text.length > 620 ? `${text.slice(0, text.lastIndexOf(' ', 620))} ...` : text, mono: true });
+      await showCard({ title, body: text.length > 700 ? `${text.slice(0, text.lastIndexOf('\n\n', 700))}\n\n[...]` : text, mono: 15 });
     },
     download: async ({ target, seconds }) => {
       const waiting = page.waitForEvent('download', { timeout: 6000 });
@@ -294,14 +295,14 @@ async function run(browser, base) {
     },
     showDownload: async ({ title }) => {
       const lines = readFileSync(downloadPath, 'utf8').replace(/\r\n /g, '').split(/\r\n/).filter((l) => /^(BEGIN:VEVENT|DTSTART|SUMMARY|TRIGGER|END:VEVENT)/.test(l));
-      await showCard({ title, body: lines.join('\n').replace(/\\([,;\\])/g, '$1'), mono: true });
+      await showCard({ title, body: lines.join('\n').replace(/\\([,;\\])/g, '$1'), mono: 16 });
     },
     code: async ({ file, from }) => {
       const source = readFileSync(join(ROOT, file), 'utf8');
       const start = source.indexOf(from);
       if (start < 0) fail(`${file} no longer contains "${from}"`);
       const snippet = source.slice(start, source.indexOf('\n}', start) + 2);
-      await showCard({ title: file, body: `${snippet}\n\n$ npm test\n${tests.pass} passed, ${tests.fail} failed`, mono: true });
+      await showCard({ title: file, body: `${snippet}\n\n$ npm test\n${tests.pass} passed, ${tests.fail} failed`, mono: 16 });
     },
     openDetails: async ({ target, seconds }) => {
       const summary = `${target} > summary`;
@@ -340,16 +341,14 @@ async function run(browser, base) {
     const speechAt = clock + script.sceneLead;
     const now = () => Date.now() / 1000 - t0;
     await sleep((clock - now()) * 1000);
-    let late = 0;
     for (const a of scene.actions.filter((x) => x.at !== 'start')) {
       const due = speechAt + plan.lines[a.line].start + (a.offset || 0);
       await sleep((due - now()) * 1000);
-      late = Math.max(late, now() - due);
       await actions[a.do](a);
     }
     const over = now() - (clock + plan.hold);
     if (over > 0.05) fail(`${scene.id}: its actions run ${over.toFixed(2)}s past the narration`);
-    console.log(`${scene.id}: starts ${clock.toFixed(2)}s, holds ${plan.hold.toFixed(2)}s, actions done ${(-over).toFixed(2)}s early, worst action delay ${late.toFixed(2)}s`);
+    console.log(`${scene.id}: starts ${clock.toFixed(2)}s, holds ${plan.hold.toFixed(2)}s, actions done ${(-over).toFixed(2)}s early`);
     timeline.push({ id: scene.id, wav: plan.wav, speechAt, lines: plan.lines });
     clock += plan.hold;
   }

@@ -41,7 +41,7 @@
     { "what": "loan fee on the $1,000 strip", "path": "fee", "day": 40, "cents": 1068 },
     { "what": "interest on the strip by day 40", "path": "interestToDay", "day": 40, "cents": 722 },
     { "what": "still owed after a day 121 payment, spoken as about $33", "path": "late.stillOwed", "day": 121, "cents": 3300, "within": 50 },
-    { "what": "total repaid if kept, spoken as about $1,757", "path": "kept.totalRepaid", "day": 121, "cents": 175700, "within": 50 }
+    { "what": "total repaid if kept, spoken as about $1,726", "path": "kept.totalRepaid", "day": 121, "cents": 172600, "within": 50 }
   ],
   "scenes": [
     {
@@ -174,8 +174,8 @@
           "say": "The deadline is the smaller part. Missing it by a day leaves about thirty-three dollars owed on this one thousand."
         },
         {
-          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,757.",
-          "say": "Keep the thousand and pay it back over ten years after school, and the total is about seventeen hundred and fifty-seven dollars."
+          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,726.",
+          "say": "Keep the thousand and pay it back over ten years after school, and the total is about seventeen hundred and twenty-six dollars."
         },
         {
           "text": "So most of the saving comes from owing less, and sending spare money back late can still help."

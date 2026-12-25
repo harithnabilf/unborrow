@@ -48,7 +48,7 @@ All of it is in `src/core.js`, as small functions that take numbers and return n
 | Spare cash | loan cash minus what you still need this term, never below zero |
 | Amount borrowed | cash received divided by (1 minus the fee rate). The fee is the difference |
 | Interest so far | amount borrowed x yearly rate x days / 365.25 |
-| Cost if kept | add the interest that built up before repayment, then spread the total over 120 equal monthly payments |
+| Cost if kept | find the equal monthly payment that clears the loan in 120 months, paying off the interest that built up before repayment first. That interest is never added to the loan |
 
 ### Worked example
 
@@ -61,12 +61,12 @@ This is the sample the app opens with, using an unsubsidized loan. The results c
 | What happens to the $1,000 | Result |
 | --- | --- |
 | Sent back on day 40 | That part of the loan is cancelled. The $10.68 fee and $7.22 of interest go away. Nothing is owed on it |
-| Sent on day 121 as a payment | $32.51 is still owed. Left alone, that becomes $55.57 repaid over the plan |
-| Kept | $277.84 of interest builds up before payments start. Then $14.64 a month for 10 years, **$1,757.28** in total. That is $757.28 more than the cash received |
+| Sent on day 121 as a payment | $32.51 is still owed. Left alone, that becomes $54.69 repaid over the plan |
+| Kept | $277.84 of interest builds up before payments start. Then $14.38 a month for 10 years, **$1,725.99** in total. That is $725.99 more than the cash received |
 
 ### What the deadline is really worth
 
-Most of the benefit comes from owing less. The deadline is the smaller part. In the example, sending the $1,000 on day 121 instead of day 119 costs about $33 at that point. Keeping it costs about $757 on top of paying back the $1,000. So sending spare money late still helps a lot, and nobody should send back rent money to beat a date.
+Most of the benefit comes from owing less. The deadline is the smaller part. In the example, sending the $1,000 on day 121 instead of day 119 costs about $33 at that point. Keeping it costs about $726 on top of paying back the $1,000. So sending spare money late still helps a lot, and nobody should send back rent money to beat a date.
 
 On a subsidized loan the government covers interest during school and grace, so the gap is smaller: the same $1,000 kept costs $378.36 on top, and only the fee is at stake at day 120.
 
@@ -76,11 +76,11 @@ The app reads every published figure from `src/figures.js`. This table repeats t
 
 | Figure | Value | Source | Date |
 | --- | --- | --- | --- |
-| Interest rate, undergraduate Direct Loans first disbursed 1 Jul 2026 to 30 Jun 2027 | 6.52% fixed | [US Department of Education, GENERAL-26-33](https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-06-04/interest-rates-federal-direct-loans-first-disbursed-between-july-1-2026-and-june-30-2027) | 4 Jun 2026 |
-| Loan fee, Direct Subsidized and Unsubsidized Loans | 1.057% | [RUReady ND, Federal Loan Programs](https://secure.ruready.nd.gov/Financial_Aid_Planning/Financial_Aid_101/grants_and_loans/loan_programs.aspx) | In force from 1 Jul 2026 |
-| Return window | 120 days from disbursement | [2026-27 Federal Student Aid Handbook, Volume 4, Chapter 2](https://fsapartners.ed.gov/knowledge-center/fsa-handbook/2026-2027/vol4) | 2026-27 award year |
+| Interest rate, undergraduate Direct Loans first disbursed 1 Jul 2026 to 30 Jun 2027 | 6.52% fixed | [Federal Student Aid, interest rates and fees](https://studentaid.gov/understand-aid/types/loans/interest-rates) | Rates for 1 Jul 2026 to 30 Jun 2027 |
+| Loan fee, Direct Subsidized and Unsubsidized Loans | 1.057% | [Federal Student Aid, announcement GENERAL-26-28](https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-05-13/fy27-sequester-required-changes-title-iv-student-aid-programs) | 13 May 2026 |
+| Return window | 120 days from disbursement | [Federal regulation, 34 CFR 685.202](https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-685/subpart-B/section-685.202) | Current text, searched 25 Dec 2026 |
 | Grace period | 6 months | [Federal Student Aid, Subsidized vs. Unsubsidized Loans](https://studentaid.gov/articles/subsidized-vs-unsubsidized-loans/) | Undated page, searched 25 Dec 2026 |
-| Tiered Standard plan length, total Direct Loans under $25,000 | 10 years | [Final rule, 91 FR 23768](https://www.govinfo.gov/content/pkg/FR-2026-05-01/html/2026-08556.htm) | 1 May 2026 |
+| Tiered Standard plan length, total Direct Loans under $25,000 | 10 years | [Final rule, 91 FR 23768](https://www.federalregister.gov/documents/2026/05/01/2026-08556/reimagining-and-improving-student-education-federal-student-loan-program-final-regulations) | 1 May 2026 |
 
 **How these were checked:** each figure was seen in search results for the page listed. The pages themselves could not be opened from the machine this was built on. Open the links before you rely on a number.
 
@@ -88,7 +88,7 @@ The app reads every published figure from `src/figures.js`. This table repeats t
 
 - It covers US federal undergraduate Direct Loans first disbursed from 1 Jul 2026 to 30 Jun 2027. It does not cover private, graduate or Parent PLUS loans, or loans from other countries.
 - Sources word day 120 differently, so the app treats day 119 as the last safe day and tells you to confirm day 120 with your school.
-- Interest is simple daily interest, and unpaid interest is added to the loan once, when payments start.
+- Interest is simple daily interest, and interest that builds up before payments start is paid off first and never added to the loan. A federal rule in force since 1 Jul 2023 ended that at the start of repayment ([Federal Register 2022-23447](https://www.federalregister.gov/documents/2022/11/01/2022-23447/institutional-eligibility-under-the-higher-education-act-of-1965-as-amended-student-assistance)). Some servicers divide by 365 days, not 365.25, which changes results by cents.
 - The amount you pick is treated as one slice of a larger loan on a 10-year plan. Totals of $25,000 or more can have a longer plan, which costs more.
 - It assumes no missed payments, extra payments, forgiveness or income-based plan.
 - It does not know your school's own process for taking money back. Ask the financial aid office first.

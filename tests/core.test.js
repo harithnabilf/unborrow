@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LIMIT_DAY, SAFE_DAY, addDays, addMonths, amortise, compare, dayNumber, daysBetween,
-  dollars, grossFromNet, simpleInterest, spareCash, windowStatus,
+  LIMIT_DAY, SAFE_DAY, addDays, addMonths, compare, dayNumber, daysBetween,
+  dollars, grossFromNet, repay, simpleInterest, spareCash, windowStatus,
 } from '../src/core.js';
 
 // The worked examples type their terms in here on purpose. They check the arithmetic,
@@ -92,11 +92,13 @@ test('worked example: keeping $1,000 until payments start, then 10 years', () =>
   // 1540 days x 0.18041434 = 277.83808 -> $277.84. Balance 1010.68 + 277.84 = $1,288.52.
   assert.equal(kept.interestBeforeRepayment, 27_784);
   assert.equal(kept.balanceAtRepayment, 128_852);
-  // Monthly rate 0.0652 / 12 = 0.005433333. (1.005433333)^120 = 1.91599127.
-  // Payment = 1288.52 x 0.005433333 x 1.91599127 / 0.91599127 = 14.643999 -> $14.64.
-  assert.equal(kept.monthly, 1_464);
-  // 14.643999 x 120 = 1757.27994 -> $1,757.28.
-  assert.equal(kept.totalRepaid, 175_728);
+  // The $277.84 is paid off first and is never added to the loan. Monthly rate i = 0.0652 / 12.
+  // While it lasts, each payment M covers one month of interest, 1010.68 x i = 5.491361, plus M - 5.491361 of the $277.84.
+  // 31 whole months do that, month 32 is mixed, and the last 88 payments are an ordinary loan.
+  // g = i / (1 - (1 + i)^-88), and M = g x (1010.68 + 277.84 + 32 x 5.491361) / (1 + 32g) = 14.383248 -> $14.38.
+  assert.equal(kept.monthly, 1_438);
+  // 14.383248 x 120 = 1725.98974 -> $1,725.99.
+  assert.equal(kept.totalRepaid, 172_599);
 });
 
 test('worked example: $1,000 sent on day 121 is a payment, not a cancellation', () => {
@@ -107,31 +109,51 @@ test('worked example: $1,000 sent on day 121 is a payment, not a cancellation', 
   // Left over: 1010.68 + 21.830135 - 1000 = 32.510135 -> $32.51.
   assert.equal(r.late.stillOwed, 3_251);
   // That grows for 1540 - 121 = 1419 days: 32.510135 x 0.0652 x 1419 / 365.25 = 8.234904.
-  // (32.510135 + 8.234904) = 40.745039, x 1.36379718 (120 payments per dollar owed) = 55.567968.
-  assert.equal(r.late.laterRepaid, 5_557);
+  // That $8.23 is paid first, over 29 whole months and part of the 30th. The same two-phase method as above
+  // gives 0.45573214 a month, x 120 = 54.687856.
+  assert.equal(r.late.laterRepaid, 5_469);
 });
 
-test('worked example: missing the window costs about $32 per $1,000, keeping it about $783', () => {
+test('worked example: missing the window costs about $32 per $1,000, keeping it about $748', () => {
   // Day 120: fee 10.68 + interest 120 x 0.18041434 = 21.64972 -> 32.32972.
   assert.equal(run({ day: 120 }).late.stillOwed, 3_233);
   // 4.5 years is Aug 28, 2026 to Feb 28, 2031: 1461 + 184 = 1645 days.
-  // 1645 x 0.18041434 = 296.78159. (1010.68 + 296.78) x 1.36379718 = 1783.11026 -> $783.11 extra.
+  // 1645 x 0.18041434 = 296.78159, which is paid first and never added to the loan.
   const { kept } = run({ repaymentStartsOn: '2031-02-28' });
-  assert.equal(kept.totalRepaid - 100_000, 78_311);
+  assert.equal(kept.totalRepaid - 100_000, 74_828);
 });
 
 test('a month-by-month schedule pays the kept loan down to zero', () => {
-  // A second method: charge a month of interest, take the payment, repeat 120 times.
+  // A second method: keep the loan and the unpaid interest apart and take 120 payments.
   const { kept } = run();
   const payment = kept.totalRepaid / 120;
-  let balance = kept.balanceAtRepayment;
-  for (let month = 0; month < 120; month += 1) balance += (balance * RATE) / 12 - payment;
-  assert.ok(Math.abs(balance) < 2, `left with ${balance} cents`);
+  let loan = kept.balanceAtRepayment - kept.interestBeforeRepayment;
+  let unpaid = kept.interestBeforeRepayment;
+  for (let month = 0; month < 120; month += 1) {
+    unpaid += (loan * RATE) / 12 - payment;
+    if (unpaid < 0) { loan += unpaid; unpaid = 0; }
+  }
+  assert.ok(Math.abs(loan + unpaid) < 2, `left with ${loan + unpaid} cents`);
 });
 
-test('amortise: no interest is an even split, no balance is nothing to pay', () => {
-  assert.deepEqual(amortise(120_000, 0, 10), { monthly: 1_000, total: 120_000, months: 120 });
-  assert.deepEqual(amortise(0, RATE, 10), { monthly: 0, total: 0, months: 120 });
+test('repay: with no unpaid interest it matches the standard loan formula', () => {
+  const i = RATE / 12;
+  for (const loan of [101_068, 550_000, 2_400_000]) {
+    const standard = (loan * i) / (1 - (1 + i) ** -120);
+    assert.equal(repay(loan, 0, RATE, 10).total, Math.round(standard * 120));
+  }
+});
+
+test('repay: interest is never charged on unpaid interest', () => {
+  const owedApart = repay(101_068, 27_784, RATE, 10).total;
+  const addedToLoan = repay(101_068 + 27_784, 0, RATE, 10).total;
+  assert.ok(owedApart < addedToLoan);
+  assert.ok(owedApart > 101_068 + 27_784);
+});
+
+test('repay: no interest is an even split, no balance is nothing to pay', () => {
+  assert.deepEqual(repay(120_000, 0, 0, 10), { monthly: 1_000, total: 120_000, months: 120 });
+  assert.deepEqual(repay(0, 0, RATE, 10), { monthly: 0, total: 0, months: 120 });
 });
 
 test('simple interest never runs backward', () => {

@@ -33,18 +33,22 @@ ffmpeg -y -v error "${inputs[@]}" -filter_complex \
   "${filter}${labels}amix=inputs=$n:normalize=0:dropout_transition=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[out]" \
   -map "[out]" -t "$duration" -ac 1 "$VIDEO_WORK/narration.wav"
 
-# Picture: app on top, caption band below. Raise CRF until the file fits.
+# Picture: app on top, caption band below. Two passes aimed just under the size limit.
 cd "$VIDEO_WORK"
 top=$((1080 - band))
-for crf in 20 22 24 26 28 30; do
-  ffmpeg -y -v error -f concat -safe 0 -i frames.ffconcat -i narration.wav \
-    -vf "fps=30,scale=1920:${top}:flags=lanczos:out_color_matrix=bt709:out_range=tv,pad=1920:1080:0:0:color=${color},ass=captions.ass,format=yuv420p" \
-    -c:v libx264 -preset slow -crf "$crf" -profile:v high -r 30 -g 150 \
-    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
-    -c:a aac -b:a 96k -t "$duration" -movflags +faststart video.mp4
-  size=$(stat -c %s video.mp4 2>/dev/null || stat -f %z video.mp4)
-  echo "crf $crf: $size bytes"
-  [ "$size" -lt "$limit" ] && break
+grabbed=$(ffprobe -v error -show_entries stream=width,height -of csv=p=0:s=x "$(ls frames/*.jpg | head -n 1)")
+[ "$grabbed" = "1920x$top" ] || echo "warning: frames are $grabbed, not 1920x$top, so the picture will be scaled" >&2
+picture="fps=30,scale=1920:${top}:flags=lanczos:out_color_matrix=bt709:out_range=tv,pad=1920:1080:0:0:color=${color},ass=captions.ass,format=yuv420p"
+for goal in 8500000 8000000 7400000; do
+  rate=$(node -p "Math.floor(($goal * 8) / $duration - 84000)")
+  x264=(-c:v libx264 -preset medium -b:v "$rate" -profile:v high -r 30 -g 150
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -passlogfile "$VIDEO_WORK/x264")
+  ffmpeg -y -v error -f concat -safe 0 -i frames.ffconcat -vf "$picture" "${x264[@]}" -pass 1 -t "$duration" -an -f null -
+  ffmpeg -y -v error -f concat -safe 0 -i frames.ffconcat -i narration.wav -vf "$picture" "${x264[@]}" -pass 2 \
+    -c:a aac -b:a 80k -t "$duration" -movflags +faststart video.mp4
+  size=$(node -p 'require("fs").statSync("video.mp4").size')
+  echo "$rate bits/s: $size bytes"
+  [ "$size" -ge "$limit" ] || break
 done
 [ "$size" -lt "$limit" ] || { echo "Still over $limit bytes" >&2; exit 1; }
 

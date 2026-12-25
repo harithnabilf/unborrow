@@ -15,9 +15,9 @@ The example is the sample on screen: $2,400 cash, $1,400 needed, unsubsidized, p
 1. **Spare cash** = cash minus needs. $2,400 - $1,400 = **$1,000**.
 2. **Amount borrowed** = cash divided by (1 minus the fee rate). The fee is taken out before the student gets the money. $1,000 / (1 - 0.01057) = **$1,010.68**, so the fee is **$10.68**.
 3. **Interest** = amount borrowed x yearly rate x days / 365.25. At 6.52%, day 40 is **$7.22** and day 120 is **$21.65**.
-4. **Monthly payment** = the standard equal-payment loan formula. Interest builds for 1,540 days until payments start, which is $277.84. The balance is then $1,288.52. Over 120 months that is **$14.64 a month, $1,757.28 in total**.
+4. **Monthly payment** = the equal payment that brings the loan to zero in 120 months. Interest builds for 1,540 days until payments start, which is $277.84. Payments clear that interest first, then the loan. The interest is never added to the loan, because a federal rule ended that in July 2023. The code tries a payment, sees if anything is left, and narrows in. That gives **$14.38 a month, $1,725.99 in total**.
 
-So the $1,000 kept costs **$757.28 extra**. Sent on day 121 as a payment, $32.51 is still owed. Sent back by day 119, nothing is owed on it.
+So the $1,000 kept costs **$725.99 extra**. Sent on day 121 as a payment, $32.51 is still owed. Sent back by day 119, nothing is owed on it.
 
 **The key point:** most of the benefit comes from owing less. The deadline itself is worth about $33 here.
 
@@ -57,10 +57,10 @@ It is the moment the student can still undo the choice, so it is a good time to 
 Some students need it for rent or food. The app subtracts needs first. If nothing is spare, there is nothing to tear off.
 
 **3. How do you know the numbers are right?**
-The formulas are standard, and there are tests for them. The published figures are listed with sources, but they were confirmed only through search results. They are estimates.
+The tests compare the code with answers worked out a second way. During the build a fact check caught an old rule in the maths (interest added to the loan when payments start), and it was corrected. The published figures are listed with sources, but they were confirmed only through search results. They are estimates.
 
 **4. What changes for a subsidized loan?**
-No interest is charged during school or the six-month grace period. The $1,000 kept costs $378.36 extra instead of $757.28, and at day 120 only the $10.68 fee is at stake.
+No interest is charged during school or the six-month grace period. The $1,000 kept costs $378.36 extra instead of $725.99, and at day 120 only the $10.68 fee is at stake.
 
 **5. Did you use the GradBuddy API?**
 There is an optional connection, but it is untested and switched off by default. The app works without it.

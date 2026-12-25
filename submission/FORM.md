@@ -63,9 +63,9 @@ The loan is a long paper receipt.
 3. You turn a day dial. Up to day 119, the torn strip is stamped CANCELLED and its fee and interest are struck out. Day 120 says CONFIRM, because sources word that day differently. From day 121 the stamp slams over to PAYMENT, and the fee and interest print back on.
 4. You copy a message for your school's financial aid office and download a calendar reminder.
 
-With the sample numbers, a student has $2,400 of loan cash, needs $1,400, and has $1,000 spare. Kept on an unsubsidized loan, that $1,000 costs about $1,757 to repay. Sent back on day 40, that part of the loan is cancelled.
+With the sample numbers, a student has $2,400 of loan cash, needs $1,400, and has $1,000 spare. Kept on an unsubsidized loan, that $1,000 costs about $1,726 to repay. Sent back on day 40, that part of the loan is cancelled.
 
-The app is plain about where the benefit comes from. **Most of it comes from owing less, not from the deadline.** In the sample, missing the window leaves about $33 owed, while keeping the money costs about $757 extra. Sending spare money late still helps. If you need all of the cash, the right amount to tear off is zero.
+The app is plain about where the benefit comes from. **Most of it comes from owing less, not from the deadline.** In the sample, missing the window leaves about $33 owed, while keeping the money costs about $726 extra. Sending spare money late still helps. If you need all of the cash, the right amount to tear off is zero.
 
 These are estimates, not financial advice.
 
@@ -90,6 +90,7 @@ There is also an optional GradBuddy panel, switched off by default. **It is unte
 - **The deadline is worth less than it looks.** It would be easy to build the app around the fear of day 120. The maths shows the deadline is worth about $33 per $1,000 in the sample, so the app says that instead.
 - **Day 120 is unclear.** Some sources say "within 120 days" and others say "120 days or more" counts as a payment. The app treats day 119 as the last safe day.
 - **The cash you get is not the amount you owe.** The fee comes out first, so $1,000 in the bank means $1,010.68 borrowed. The app works backward from the cash.
+- **Our first version used an old rule.** It added unpaid interest to the loan when payments start. A fact check found that a federal rule ended this in July 2023, so we rebuilt that part and tested it with a second method.
 - **Checking sources.** The government pages could not be opened from the build machine, so the figures were confirmed only through search results. Each one is labeled that way.
 
 ## Accomplishments that we're proud of
@@ -101,7 +102,7 @@ There is also an optional GradBuddy panel, switched off by default. **It is unte
 ## What we learned
 
 - The 120-day rule cancels the fee and interest on the returned part. The bigger saving is not carrying that debt for years.
-- Loan type matters. On a subsidized loan, the same $1,000 kept costs about $378 extra instead of about $757, because no interest is charged during school or grace.
+- Loan type matters. On a subsidized loan, the same $1,000 kept costs about $378 extra instead of about $726, because no interest is charged during school or grace.
 - A small set of plain functions is enough for this problem.
 
 ## What's next for Unborrow

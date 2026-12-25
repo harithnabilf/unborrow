@@ -59,12 +59,33 @@ export function simpleInterest(principalCents, rate, days) {
   return Math.round(exactInterest(principalCents, rate, days));
 }
 
-export function amortise(balanceCents, rate, years) {
-  const n = Math.round(years * 12);
-  if (balanceCents <= 0) return { monthly: 0, total: 0, months: n };
-  const i = rate / 12;
-  const monthly = i === 0 ? balanceCents / n : (balanceCents * i) / (1 - (1 + i) ** -n);
-  return { monthly: Math.round(monthly), total: Math.round(monthly * n), months: n };
+/**
+ * Equal monthly payments that clear `principalCents` plus interest already owed.
+ * Each payment covers unpaid interest first, then the loan. Unpaid interest is
+ * never added to the loan, so it earns no interest of its own.
+ */
+export function repay(principalCents, interestOwedCents, rate, years) {
+  const months = Math.round(years * 12);
+  if (principalCents + interestOwedCents <= 0) return { monthly: 0, total: 0, months };
+  const leftAfter = (payment) => {
+    let principal = principalCents;
+    let interest = interestOwedCents;
+    for (let m = 0; m < months; m += 1) {
+      interest += (principal * rate) / 12;
+      const toInterest = Math.min(interest, payment);
+      interest -= toInterest;
+      principal = Math.max(0, principal - (payment - toInterest));
+    }
+    return principal + interest;
+  };
+  // No tidy formula covers both phases, so narrow in on the payment that ends at zero.
+  let low = 0;
+  let high = principalCents * (1 + rate * years) + interestOwedCents;
+  for (let step = 0; step < 60; step += 1) {
+    const mid = (low + high) / 2;
+    if (leftAfter(mid) > 0) low = mid; else high = mid;
+  }
+  return { monthly: Math.round(high), total: Math.round(high * months), months };
 }
 
 /**
@@ -85,12 +106,14 @@ export function compare({ amountCents, day, disbursedOn, repaymentStartsOn, rate
   const status = windowStatus(day);
 
   const keptInterest = simpleInterest(gross, rate, interestDays(toRepayment));
-  const keptPlan = amortise(gross + keptInterest, rate, years);
+  const keptPlan = repay(gross, keptInterest, rate, years);
 
   // Round only at the end: rounding each step could make a later payment look a cent or two cheaper.
   const lateLeft = Math.max(0, gross + exactInterest(gross, rate, interestDays(day)) - amountCents);
   const lateGrowthDays = Math.max(0, interestDays(Math.max(toRepayment, day)) - interestDays(day));
-  const latePlan = amortise(lateLeft + exactInterest(lateLeft, rate, lateGrowthDays), rate, years);
+  const latePrincipal = Math.min(gross, lateLeft);
+  const lateInterest = lateLeft - latePrincipal + exactInterest(latePrincipal, rate, lateGrowthDays);
+  const latePlan = repay(latePrincipal, lateInterest, rate, years);
 
   return {
     status,
