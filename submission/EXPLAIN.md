@@ -31,7 +31,7 @@ It was tested against the real service on December 25, 2026, with GradBuddy's ow
 - **Less every term:** borrow $40,604, repay $52,466.
 - **Difference:** $8,405 less borrowed, $14,843 less repaid (worked out before rounding).
 
-Always call these GradBuddy's estimates. They include a private loan at 10%, and the whole difference comes off that loan, which is part of why the gap is so large.
+These are GradBuddy's estimates, not Unborrow's. They include a private loan at 10%, and the whole difference comes off that loan, which is part of why the gap is so large.
 
 It needs no key and no server of our own. The browser calls GradBuddy only when the student uses the panel, and the rest of the page works without it.
 
@@ -62,7 +62,7 @@ It needs no key and no server of our own. The browser calls GradBuddy only when 
 - It covers only US federal undergraduate Direct Loans, subsidized and unsubsidized, from one loan year.
 - It assumes a 10-year plan and one slice of a larger loan. Real bills will differ.
 
-## Five more likely questions
+## Five more questions
 
 **1. If the deadline is only worth about $33, why build around it?**
 Until then the student can still undo that part of the loan, so it is a good time to ask what they need. The app says plainly that owing less matters more, and its message to the school asks about a smaller loan next term.

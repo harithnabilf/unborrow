@@ -45,7 +45,7 @@ test('the published copy has everything the page loads, and nothing private', ()
     for (const file of ['styles.css', 'src/app.js', 'src/core.js', 'src/figures.js', 'src/outputs.js', 'src/gradbuddy.js']) assert.ok(files.includes(file), `found ${file}`);
     assert.ok(files.some((file) => file.endsWith('.woff2')), 'found the fonts');
     for (const file of files) assert.ok(existsSync(join(site, file)), `${file} is loaded by the page but not published`);
-    for (const name of ['tests', 'tools', 'submission', 'STATUS.md', 'package.json']) assert.ok(!existsSync(join(site, name)), `${name} should not be published`);
+    for (const name of ['tests', 'tools', 'submission', 'README.md', 'package.json']) assert.ok(!existsSync(join(site, name)), `${name} should not be published`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

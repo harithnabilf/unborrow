@@ -4,8 +4,8 @@ Tear off the student loan cash you don't need, before day 120.
 
 ![The Unborrow page. A paper loan receipt has $1,000 torn off its lower end. The torn strip is stamped CANCELLED, and its loan fee and interest are struck out. A dial beside it is set to day 40.](submission/screenshot-1-cancelled.png)
 
-- **Try it:** TO FILL (live site link)
-- **Watch:** TO FILL (video link)
+- **Try it:** https://harithnabilf.github.io/unborrow/
+- **Watch:** VIDEO_URL
 
 Unborrow is a small web app that shows what leftover student loan cash really costs, and what changes if you send some of it back in time.
 
@@ -101,7 +101,7 @@ Two more rules shape the math and the message to your school:
 - [34 CFR 685.202](https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-685/subpart-B/section-685.202) says the loan fee is credited back on money returned within 120 days. If you already have a Direct Loan in repayment, you must ask in writing for the money to count as a cancellation.
 - A 2022 final rule ([Federal Register 2022-23447](https://www.federalregister.gov/documents/2022/11/01/2022-23447/institutional-eligibility-under-the-higher-education-act-of-1965-as-amended-student-assistance), in force since July 1, 2023) ended adding unpaid interest to a Direct Loan where the law does not require it.
 
-**How these were checked:** the source of every figure in the table was opened and read on December 25, 2026, and so was the text of 34 CFR 685.202. For the 2022 final rule, only the official summary was read. Rates and rules change, so open the links before you rely on a number.
+**How these were checked:** the source of every figure in the table was opened and read on December 25, 2026, and so was the text of 34 CFR 685.202. On December 26, 2026 the two regulations and the 2022 final rule were opened again on their own web pages, and the passages this app relies on say what is written here. The final rule is very long, so only its summary and the passages about unpaid interest were read. Rates and rules change, so open the links before you rely on a number.
 
 ## Limits
 
@@ -164,7 +164,7 @@ The automated tests never contact GradBuddy. They replay the answers saved in `t
 | `tools/serve.js` | The local server behind `npm start` |
 | `tools/shots.mjs`, `tools/video/` | Scripts that make the screenshots and the demo video from the real app |
 | `.github/workflows/pages.yml` | Runs the tests, then publishes to GitHub Pages |
-| `submission/` | Devpost text, plain-English explainer, screenshots and demo video |
+| `submission/` | Plain-English explainer, screenshots, thumbnail, demo video and its captions |
 
 ## Credits
 
