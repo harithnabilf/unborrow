@@ -6,6 +6,8 @@
 <title>Unborrow: send back the student loan money you don't need</title>
 <meta name="description" content="Tear the part you don't need off your student loan and see what it costs to send it back in time, send it late, or keep it.">
 <meta name="theme-color" content="#123C32">
+<!-- "on" only where worker/index.js is deployed behind this page. -->
+<meta name="gradbuddy" content="off">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preload" href="./fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/martian-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,30 +19,31 @@
     <p class="wordmark">Unborrow</p>
     <h1 id="title">Loan money you don't need can go back.</h1>
     <p class="lede">Your federal student loan paid more than your bill, so the rest landed in your bank account. It is still borrowed. Send back what you don't need within <span data-fig="window"></span> days and the fee and interest on that part are cancelled.</p>
+    <a class="jump" href="#printer">Go to the receipt and tear it</a>
 
     <form id="facts" novalidate>
       <p class="sample" id="sample">Sample numbers, change them</p>
       <div class="field wide">
         <label for="loan-cash">Loan cash you received</label>
-        <span class="money"><input id="loan-cash" type="number" inputmode="decimal" min="0" max="24999" step="any" value="2400" autocomplete="off" aria-describedby="err-cash"></span>
+        <span class="money"><input id="loan-cash" type="number" inputmode="decimal" min="0" max="24735" step="any" value="2400" autocomplete="off" aria-describedby="err-cash"></span>
         <p class="err" id="err-cash" hidden></p>
       </div>
       <fieldset class="need">
         <legend>What you still need it for this term</legend>
-        <div class="field"><label for="n-rent">Rent</label><span class="money"><input id="n-rent" data-need="rent" type="number" inputmode="decimal" min="0" max="24999" step="any" value="700" autocomplete="off" aria-describedby="err-need"></span></div>
-        <div class="field"><label for="n-food">Food</label><span class="money"><input id="n-food" data-need="food" type="number" inputmode="decimal" min="0" max="24999" step="any" value="450" autocomplete="off" aria-describedby="err-need"></span></div>
-        <div class="field"><label for="n-books">Books</label><span class="money"><input id="n-books" data-need="books" type="number" inputmode="decimal" min="0" max="24999" step="any" value="150" autocomplete="off" aria-describedby="err-need"></span></div>
-        <div class="field"><label for="n-transport">Transport</label><span class="money"><input id="n-transport" data-need="transport" type="number" inputmode="decimal" min="0" max="24999" step="any" value="100" autocomplete="off" aria-describedby="err-need"></span></div>
-        <div class="field"><label for="n-other">Anything else</label><span class="money"><input id="n-other" data-need="other" type="number" inputmode="decimal" min="0" max="24999" step="any" value="0" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-rent">Rent</label><span class="money"><input id="n-rent" data-need="rent" type="number" inputmode="decimal" min="0" max="24735" step="any" value="700" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-food">Food</label><span class="money"><input id="n-food" data-need="food" type="number" inputmode="decimal" min="0" max="24735" step="any" value="450" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-books">Books</label><span class="money"><input id="n-books" data-need="books" type="number" inputmode="decimal" min="0" max="24735" step="any" value="150" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-transport">Transport</label><span class="money"><input id="n-transport" data-need="transport" type="number" inputmode="decimal" min="0" max="24735" step="any" value="100" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-other">Anything else</label><span class="money"><input id="n-other" data-need="other" type="number" inputmode="decimal" min="0" max="24735" step="any" value="0" autocomplete="off" aria-describedby="err-need"></span></div>
         <p class="err" id="err-need" hidden></p>
       </fieldset>
       <div class="field">
         <label for="disbursed-on">Loan paid out on</label>
-        <input id="disbursed-on" type="date" value="2026-08-28" aria-describedby="err-disbursed">
+        <input id="disbursed-on" type="date" min="2000-01-01" max="2099-12-31" value="2027-01-15" aria-describedby="err-disbursed">
       </div>
       <div class="field">
         <label for="graduates-on">You graduate on</label>
-        <input id="graduates-on" type="date" value="2030-05-15" aria-describedby="err-graduates">
+        <input id="graduates-on" type="date" min="2000-01-01" max="2099-12-31" value="2030-05-15" aria-describedby="err-graduates">
       </div>
       <p class="err" id="err-disbursed" hidden></p>
       <p class="err" id="err-graduates" hidden></p>
@@ -55,7 +58,7 @@
     </form>
   </section>
 
-  <section class="printer" aria-labelledby="receipt-title">
+  <section class="printer" id="printer" tabindex="-1" aria-labelledby="receipt-title">
     <h2 id="receipt-title" class="sr">Your loan receipt</h2>
     <div class="slot" aria-hidden="true"></div>
     <div class="receipt" id="receipt">
@@ -94,6 +97,10 @@
   <div class="results">
     <section class="dial-box" aria-labelledby="dial-title">
       <h2 id="dial-title">When would you send it?</h2>
+      <div class="today" id="today" hidden>
+        <span><svg viewBox="0 0 12 10" width="11" height="9" aria-hidden="true"><path d="M0 0h12L6 10z" fill="currentColor"/></svg> <span id="today-text"></span></span>
+        <button type="button" class="plain" id="to-today">Set to today</button>
+      </div>
       <div class="dial" id="dial">
         <svg id="dial-face" viewBox="0 0 400 212" aria-hidden="true"></svg>
         <input id="day" type="range" min="0" max="180" step="1" value="40" aria-label="Days since the loan was paid out">
@@ -124,10 +131,11 @@
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Before you send anything back</h2>
     <ul>
-      <li><strong>Keep the money you need.</strong> Rent and food come first. If you are not sure, keep it and talk to your aid office.</li>
+      <li><strong>Check what you still need first.</strong> Count rent, food and anything else due before your next loan money arrives. If you are not sure, talk to your aid office before you send anything.</li>
       <li><strong>The deadline is not the main thing.</strong> Most of the saving comes from owing less. If you miss the window, paying the spare money back early still helps.</li>
       <li><strong>Treat day <span id="safe-day"></span> as the last safe day.</strong> Sources word day <span data-fig="window"></span> differently, so ask your school to confirm it.</li>
-      <li><strong>These are estimates, not financial advice.</strong> They cover US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027, and nothing else. What you type stays in this page.</li>
+      <li><strong>Ask about next term too.</strong> If you had spare money this term, you can ask your aid office about borrowing less next term. The message you copy here includes that question.</li>
+      <li><strong>These are estimates, not financial advice.</strong> They cover US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027, and nothing else. <span id="privacy">What you type stays in this page.</span></li>
     </ul>
   </section>
 

@@ -1,12 +1,15 @@
 // Makes submission/thumb.png (3:2) and three screenshots from the real app.
 //   node tools/shots.mjs          needs Playwright with Chromium
+// It uses the same sample as the video, from tools/video/script.json.
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = (name) => `${root}submission/${name}.png`;
+const { sample } = JSON.parse(readFileSync(new URL('./video/script.json', import.meta.url), 'utf8'));
 const port = 4287;
 const server = spawn(process.execPath, [`${root}tools/serve.js`], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ready) => server.stdout.once('data', ready));
@@ -16,7 +19,7 @@ async function open(viewport, state, scale = 1) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale });
   await page.goto(`http://localhost:${port}/`);
   await page.evaluate(() => document.fonts.ready);
-  await page.evaluate((s) => window.__unborrow.set(s), state);
+  await page.evaluate((s) => window.__unborrow.set(s), { ...sample, ...state });
   await page.waitForTimeout(1500);
   return page;
 }

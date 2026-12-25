@@ -16,6 +16,9 @@ run_worker_first = ["/api/*"]
 
 [vars]
 # Leave "false" until the request format is confirmed against GradBuddy's own docs.
+# To switch the panel on: set this to "true" AND set <meta name="gradbuddy" content="on"> in index.html.
+# Before doing that with a key, add a rate limit for /api/gradbuddy/plan in Cloudflare, per visitor IP address.
+# The Worker refuses other websites, but a script can fake that check and use up your key. It has no limit of its own.
 GRADBUDDY_ENABLED = "false"
 GRADBUDDY_URL = "https://plan.gradbuddy.io/v1/plan"
 

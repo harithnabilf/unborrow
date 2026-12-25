@@ -25,6 +25,10 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
+      # Again in a time zone behind UTC, where a date bug would show the day before.
+      - run: npm test
+        env:
+          TZ: America/Los_Angeles
       # Same command as [build] in wrangler.toml: change both together.
       - name: Collect the public files
         run: |

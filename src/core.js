@@ -18,15 +18,22 @@ export function dayNumber(iso) {
   return ms / MS_PER_DAY;
 }
 
+// Years outside 0 to 9999 are written with six digits and a sign, so slicing would cut them short.
+function isoDate(ms) {
+  const text = new Date(ms).toISOString();
+  if (/^[+-]/.test(text)) throw new RangeError('That date is outside the years this can handle');
+  return text.slice(0, 10);
+}
+
 export function addDays(iso, days) {
-  return new Date((dayNumber(iso) + days) * MS_PER_DAY).toISOString().slice(0, 10);
+  return isoDate((dayNumber(iso) + days) * MS_PER_DAY);
 }
 
 export function addMonths(iso, months) {
   dayNumber(iso);
   const [y, m, d] = iso.split('-').map(Number);
   const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+  return isoDate(Date.UTC(y, m - 1 + months, Math.min(d, last)));
 }
 
 export function daysBetween(fromIso, toIso) {

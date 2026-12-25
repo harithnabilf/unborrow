@@ -22,7 +22,7 @@
       "transport": 100,
       "other": 0
     },
-    "disbursedOn": "2026-08-28",
+    "disbursedOn": "2027-01-15",
     "graduatesOn": "2030-05-15",
     "loanType": "unsubsidized",
     "tear": 0,
@@ -41,7 +41,7 @@
     { "what": "loan fee on the $1,000 strip", "path": "fee", "day": 40, "cents": 1068 },
     { "what": "interest on the strip by day 40", "path": "interestToDay", "day": 40, "cents": 722 },
     { "what": "still owed after a day 121 payment, spoken as about $33", "path": "late.stillOwed", "day": 121, "cents": 3300, "within": 50 },
-    { "what": "total repaid if kept, spoken as about $1,726", "path": "kept.totalRepaid", "day": 121, "cents": 172600, "within": 50 }
+    { "what": "total repaid if kept, spoken as about $1,696", "path": "kept.totalRepaid", "day": 121, "cents": 169600, "within": 50 }
   ],
   "scenes": [
     {
@@ -76,8 +76,12 @@
       ],
       "actions": [
         { "line": 0, "do": "clearCard" },
-        { "line": 0, "offset": 0.4, "do": "frame", "targets": [ "#tear-handle", "#stamp" ], "seconds": 1.2 },
-        { "line": 1, "do": "point", "target": "#day", "seconds": 1.4 }
+        { "line": 0, "offset": 0.4, "do": "frame", "targets": [ "#tear-handle", "#strip", "#dial-face" ], "seconds": 1.2 },
+        { "line": 1, "offset": 0.1, "do": "tear", "dollars": 1000, "seconds": 3.5 },
+        { "line": 1, "do": "expect", "target": "#stamp", "status": "open", "strike": "on" },
+        { "line": 1, "offset": 4.6, "do": "frame", "targets": [ "#stamp", "#dial-face" ], "seconds": 0.5 },
+        { "line": 2, "do": "dial", "day": 125, "seconds": 1.6 },
+        { "line": 2, "offset": 2.4, "do": "expect", "target": "#stamp", "status": "closed", "strike": "off" }
       ]
     },
     {
@@ -96,6 +100,7 @@
         }
       ],
       "actions": [
+        { "line": 0, "do": "set", "state": { "tear": 0, "day": 40 } },
         { "line": 0, "do": "frame", "targets": [ "#loan-cash", ".need input[data-need=\"rent\"]", ".need input[data-need=\"transport\"]" ], "seconds": 1.0 },
         { "line": 0, "offset": 1.2, "do": "point", "target": "#loan-cash", "seconds": 0.8 },
         { "line": 1, "do": "type", "target": ".need input[data-need=\"rent\"]", "value": "700" },
@@ -115,7 +120,7 @@
         }
       ],
       "actions": [
-        { "line": 0, "do": "frame", "targets": [ "#tear-handle", "#stamp" ], "seconds": 0.9 },
+        { "line": 0, "do": "frame", "targets": [ "#tear-handle", "#strip" ], "seconds": 0.9 },
         { "line": 0, "offset": 2.0, "do": "tear", "dollars": 1000, "seconds": 5.0 },
         { "line": 1, "do": "expect", "target": "#tear", "value": 1000 }
       ]
@@ -134,7 +139,7 @@
       ],
       "actions": [
         { "line": 0, "do": "frame", "targets": [ "#stamp", "#day" ], "seconds": 0.9 },
-        { "line": 0, "do": "expect", "target": "#stamp", "status": "open" },
+        { "line": 0, "do": "expect", "target": "#stamp", "status": "open", "strike": "on" },
         { "line": 0, "offset": 1.0, "do": "point", "target": "#stamp", "seconds": 1.0, "beside": true },
         { "line": 1, "do": "point", "target": "#row-fee", "seconds": 0.9, "beside": true },
         { "line": 1, "offset": 2.6, "do": "point", "target": "#row-interest", "seconds": 0.8, "beside": true }
@@ -148,11 +153,11 @@
           "say": "Now turn the day dial. Day one nineteen is the last day the app calls safe."
         },
         {
-          "text": "Sources word day 120 differently, so the stamp says to confirm with the school.",
-          "say": "Sources word day one twenty differently, so the stamp says to confirm with the school."
+          "text": "Sources word day 120 differently, so the stamp says to confirm, and the lines through the fee and interest fade.",
+          "say": "Sources word day one twenty differently, so the stamp says to confirm, and the lines through the fee and interest fade."
         },
         {
-          "text": "One day later, it slams over to payment. The fee and interest print back on."
+          "text": "One day later, it slams over to payment. The lines come off, so the fee and interest count again."
         }
       ],
       "actions": [
@@ -160,10 +165,11 @@
         { "line": 0, "offset": 0.7, "do": "dial", "day": 119, "seconds": 3.4 },
         { "line": 0, "do": "expect", "target": "#stamp", "status": "open" },
         { "line": 1, "offset": 0.2, "do": "dial", "day": 120, "seconds": 0.5 },
-        { "line": 1, "do": "expect", "target": "#stamp", "status": "confirm" },
+        { "line": 1, "offset": 1.2, "do": "expect", "target": "#stamp", "status": "confirm", "strike": "faded" },
+        { "line": 1, "offset": 4.0, "do": "point", "target": "#row-fee", "seconds": 0.8, "beside": true },
         { "line": 2, "offset": 0.4, "do": "dial", "day": 121, "seconds": 0.5 },
-        { "line": 2, "do": "expect", "target": "#stamp", "status": "closed" },
-        { "line": 2, "offset": 2.0, "do": "point", "target": "#row-interest", "seconds": 0.9, "beside": true }
+        { "line": 2, "offset": 1.4, "do": "expect", "target": "#stamp", "status": "closed", "strike": "off" },
+        { "line": 2, "offset": 2.6, "do": "point", "target": "#row-interest", "seconds": 0.9, "beside": true }
       ]
     },
     {
@@ -174,8 +180,8 @@
           "say": "The deadline is the smaller part. Missing it by a day leaves about thirty-three dollars owed on this one thousand."
         },
         {
-          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,726.",
-          "say": "Keep the thousand and pay it back over ten years after school, and the total is about seventeen hundred and twenty-six dollars."
+          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,696.",
+          "say": "Keep the thousand and pay it back over ten years after school, and the total is about sixteen hundred and ninety-six dollars."
         },
         {
           "text": "So most of the saving comes from owing less, and sending spare money back late can still help."
@@ -191,19 +197,23 @@
       "id": "08-outputs",
       "lines": [
         {
-          "text": "When the student decides, they can copy a message for the financial aid office,"
+          "text": "When the student decides, they can copy a message for the financial aid office."
         },
         {
-          "text": "and download a calendar file with the deadline. The app itself moves no money."
+          "text": "It asks the school to cancel this part of the loan, and asks how to borrow less next term."
+        },
+        {
+          "text": "They can also download a calendar file with two reminders. The app itself moves no money."
         }
       ],
       "actions": [
         { "line": 0, "do": "dial", "day": 40, "seconds": 1.3 },
         { "line": 0, "offset": 1.4, "do": "frame", "targets": [ "#copy-message", "#download-ics" ], "seconds": 0.4 },
         { "line": 0, "offset": 1.9, "do": "click", "target": "#copy-message", "seconds": 0.7 },
-        { "line": 0, "offset": 2.5, "do": "showClipboard", "title": "What was copied" },
-        { "line": 1, "do": "download", "target": "#download-ics", "seconds": 0.8 },
-        { "line": 1, "offset": 1.5, "do": "showDownload", "title": "The calendar file" }
+        { "line": 0, "offset": 2.8, "do": "showClipboard", "title": "What was copied", "must": [ "February 24, 2027", "cancellation" ], "mark": "Can I also lower the amount of my loan for next term?" },
+        { "line": 1, "offset": 2.4, "do": "highlight" },
+        { "line": 2, "do": "download", "target": "#download-ics", "seconds": 0.8 },
+        { "line": 2, "offset": 1.5, "do": "showDownload", "title": "The calendar file", "reminders": 2 }
       ]
     },
     {
@@ -223,7 +233,9 @@
         { "line": 0, "do": "clearCard" },
         { "line": 0, "offset": 0.2, "do": "code", "file": "src/core.js", "from": "export function windowStatus", "tests": true },
         { "line": 1, "offset": 0.2, "do": "clearCard" },
-        { "line": 1, "offset": 0.3, "do": "openDetails", "target": "#sources", "seconds": 1.0 }
+        { "line": 1, "offset": 0.3, "do": "openDetails", "target": "#sources", "seconds": 1.0 },
+        { "line": 1, "offset": 2.6, "do": "point", "target": "#figures dt", "seconds": 0.7, "beside": true },
+        { "line": 1, "offset": 4.2, "do": "point", "target": "#figures a", "seconds": 0.7, "beside": true }
       ]
     },
     {

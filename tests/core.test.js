@@ -24,6 +24,14 @@ function seeded(seed) {
   };
 }
 
+test('dates past year 9999 are refused, not cut short', () => {
+  assert.equal(addMonths('9999-06-30', 6), '9999-12-30');
+  assert.throws(() => addMonths('9999-07-01', 6), RangeError);
+  assert.equal(addDays('9999-12-30', 1), '9999-12-31');
+  assert.throws(() => addDays('9999-12-31', 1), RangeError);
+  assert.throws(() => addDays('2027-01-15', 1e12), RangeError);
+});
+
 test('window status changes on the right days', () => {
   assert.equal(SAFE_DAY, 119);
   assert.equal(LIMIT_DAY, 120);
@@ -112,6 +120,65 @@ test('worked example: $1,000 sent on day 121 is a payment, not a cancellation', 
   // That $8.23 is paid first, over 29 whole months and part of the 30th. The same two-phase method as above
   // gives 0.45573214 a month, x 120 = 54.687856.
   assert.equal(r.late.laterRepaid, 5_469);
+});
+
+// ---------- the sample the page opens with ----------
+
+const SAMPLE = { ...TERMS, disbursedOn: '2027-01-15' };
+const sample = (over) => compare({ amountCents: 100_000, day: 40, ...SAMPLE, ...over });
+
+test('page sample: its dates', () => {
+  // Jan 15 to Jan 31 is 16 days, + 24 = 40, so Feb 24.
+  assert.equal(addDays('2027-01-15', 40), '2027-02-24');
+  assert.equal(addDays('2027-01-15', SAFE_DAY), '2027-05-14');
+  assert.equal(addDays('2027-01-15', LIMIT_DAY), '2027-05-15');
+  assert.equal(addDays('2027-01-15', 121), '2027-05-16');
+  // Three years with one leap day = 1096, to Jan 15, 2030. Then 16 (Jan) + 28 + 31 + 30 + 31 + 30 + 31 + 31 + 30 + 31 (Oct) + 15 (Nov) = 304.
+  assert.equal(daysBetween('2027-01-15', addMonths('2030-05-15', 6)), 1400);
+});
+
+test('page sample: $1,000 torn off on day 40, 119, 120 and 121', () => {
+  // The amount borrowed does not depend on the dates: $1,010.68 with a $10.68 fee, and 0.18041434 of interest a day.
+  // 40 days: 7.21657. 119 days: 21.46931. 120 days: 21.64972.
+  const day40 = sample();
+  assert.equal(day40.gross, 101_068);
+  assert.deepEqual(day40.cancelled, { feeRemoved: 1_068, interestRemoved: 722, stillOwed: 0 });
+  assert.equal(day40.status, 'open');
+  assert.equal(sample({ day: 119 }).interestToDay, 2_147);
+  assert.equal(sample({ day: 119 }).status, 'open');
+  assert.equal(sample({ day: 120 }).interestToDay, 2_165);
+  assert.equal(sample({ day: 120 }).status, 'confirm');
+  // Day 121: 1010.68 + 21.830135 - 1000 = 32.510135 -> $32.51.
+  const late = sample({ day: 121 });
+  assert.equal(late.status, 'closed');
+  assert.equal(late.late.stillOwed, 3_251);
+  // That grows for 1400 - 121 = 1279 days: 32.510135 x 0.0652 x 1279 / 365.25 = 7.422440.
+  // A month of interest is 32.510135 x i = 0.17663840, with i = 0.0652 / 12. The $7.42 lasts 27 whole months and part of
+  // the 28th, so the last 92 payments are an ordinary loan: g = i / (1 - (1 + i)^-92) = 0.013840521.
+  // Payment = g x (32.510135 + 7.422440 + 28 x 0.17663840) / (1 + 28g) = 0.44765811, x 120 = 53.718973 -> $53.72.
+  assert.equal(late.late.laterRepaid, 5_372);
+});
+
+test('page sample: $1,000 kept', () => {
+  const { kept } = sample();
+  // 1400 x 0.18041434 = 252.58007 -> $252.58. Balance 1010.68 + 252.58 = $1,263.26.
+  assert.equal(kept.interestBeforeRepayment, 25_258);
+  assert.equal(kept.balanceAtRepayment, 126_326);
+  // Each payment M covers one month of interest, 5.491361, plus M - 5.491361 of the $252.58.
+  // 29 whole months do that, month 30 is mixed, and the last 90 payments are an ordinary loan.
+  // g = i / (1 - (1 + i)^-90) = 0.014077874.
+  // M = g x (1010.68 + 252.58 + 30 x 5.491361) / (1 + 30g) = 0.014077874 x 1428.00084 / 1.42233623 = 14.133941 -> $14.13.
+  assert.equal(kept.monthly, 1_413);
+  // 14.133941 x 120 = 1696.0729 -> $1,696.07, which is $696.07 more than the cash.
+  assert.equal(kept.totalRepaid, 169_607);
+});
+
+test('page sample: the same $1,000 on a subsidized loan', () => {
+  const r = sample({ subsidized: true, day: 121 });
+  // No interest before payments start, so an ordinary loan of 1010.68: x i / (1 - (1 + i)^-120) = 11.486355, x 120 = 1378.3626.
+  assert.equal(r.kept.totalRepaid, 137_836);
+  assert.equal(r.kept.interestBeforeRepayment, 0);
+  assert.equal(r.late.stillOwed, 1_068);
 });
 
 test('worked example: missing the window costs about $32 per $1,000, keeping it about $748', () => {

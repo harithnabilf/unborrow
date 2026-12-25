@@ -23,6 +23,7 @@ You need Node 20 or later, Playwright with Chromium, ffmpeg with libass, the Int
 Work files go to `VIDEO_WORK` (default: a temp folder), never into the repo.
 
 - `node tools/video/record.mjs --check` checks the page and the spoken amounts without recording.
+- `node tools/video/record.mjs --rehearse` runs every action and check in about a minute and saves one picture per scene to `rehearsal/`. Run it after a change to the app or the script, before a full build. It needs `timing.json` from `narrate.py`.
 - `SKIP_NARRATE=1` or `SKIP_RECORD=1` reuses the last run of that step.
 - `BASE_URL=https://...` records a deployed copy instead of the local one.
 
@@ -33,9 +34,10 @@ The recorder stops with an error if:
 - an amount in the narration no longer matches `src/core.js`
 - the tests in `tests/` fail (the pass count on screen comes from a run made just before recording)
 - the drag, the dial, the copy button or the download does not work
-- the stamp does not say what the narration says it says
+- the stamp, or the line through the fee and interest, does not match the narration (drawn through day 119, faded on day 120, gone on day 121)
+- the copied message does not give the planned date or ask about next term's loan, or the calendar file does not have two reminders
 - the page logs an error, or an action runs past its narration
 
-The app is recorded at 1920 by 964 pixels, and the captions sit in a 116 pixel band under it. They cannot cover the tear line, the stamp or the results.
+The app is recorded at 1920 by 964 pixels, and the captions sit in a 116 pixel band under it. They cannot cover the tear line, the stamp or the results. The scenes are recorded one after another in real time. Two browsers at once were tried on 4 CPU cores and each painted about half as many frames per second.
 
 The voice is synthetic (Kokoro, `af_heart`), and the video says so.

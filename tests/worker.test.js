@@ -25,9 +25,10 @@ function stubFetch(reply = () => Response.json({ stub: true })) {
   return calls;
 }
 
-function post(env, body = '{"anything":1}', headers = {}) {
+/** Sends what a browser on our own page would send. Pass `origin: null` to leave Origin out. */
+function post(env, body = '{"anything":1}', { origin = SITE, ...headers } = {}) {
   return worker.fetch(new Request(`${SITE}/api/gradbuddy/plan`, {
-    method: 'POST', body, headers: { 'content-type': 'application/json', ...headers },
+    method: 'POST', body, headers: { 'content-type': 'application/json', ...(origin && { origin }), ...headers },
   }), env);
 }
 
@@ -67,13 +68,37 @@ test('a key goes upstream as a bearer token and never comes back', async () => {
   assert.equal((await res.text()).includes(KEY), false);
 });
 
+test('a key hidden by JSON escapes, in a name, or as a number is still caught', async () => {
+  const slashed = 'ab/cd+secret';
+  const cases = [
+    [slashed, '{"e":"ab/cd+secret"}'],
+    [slashed, String.raw`{"e":"Bearer ab\/cd+secret"}`],
+    [slashed, String.raw`{"e":"ab/cd\u002bsecret"}`],
+    [slashed, String.raw`{"list":[{"ab\/cd+secret":1}]}`],
+    ['12345678', '{"deep":{"n":12345678}}'],
+  ];
+  for (const [key, reply] of cases) {
+    stubFetch(() => new Response(reply));
+    const res = await post({ ...ON, GRADBUDDY_KEY: key });
+    assert.equal(res.status, 502, reply);
+    assert.equal((await res.text()).includes(key), false, reply);
+  }
+  // An ordinary answer still gets through when a key is set.
+  stubFetch(() => Response.json({ list: [null, true, 1, 'text'] }));
+  const fine = await post({ ...ON, GRADBUDDY_KEY: slashed });
+  assert.equal(fine.status, 200);
+  assert.deepEqual(await fine.json(), { list: [null, true, 1, 'text'] });
+});
+
 test('bad requests are refused before calling out', async () => {
   const calls = stubFetch();
   for (const body of ['', 'not json', '[]', 'null', '"text"', '7']) {
     assert.equal((await post(ON, body)).status, 400, `body: ${body}`);
   }
   assert.equal((await post(ON, '{}', { 'content-type': 'text/plain' })).status, 415);
-  assert.equal((await post(ON, '{}', { origin: 'https://other.example' })).status, 403);
+  for (const origin of ['https://other.example', 'http://unborrow.example', 'null', null]) {
+    assert.equal((await post(ON, '{}', { origin })).status, 403, `origin: ${origin}`);
+  }
   assert.equal((await post(ON, JSON.stringify({ a: 'x'.repeat(16 * 1024) }))).status, 413);
   assert.equal((await post({ ...ON, GRADBUDDY_URL: 'http://stub.example' })).status, 503);
   assert.equal((await post({ ...ON, GRADBUDDY_URL: 'not a url' })).status, 503);
@@ -85,7 +110,7 @@ test('bad requests are refused before calling out', async () => {
 
 test('requests from our own page are allowed', async () => {
   stubFetch();
-  assert.equal((await post(ON, '{}', { origin: SITE })).status, 200);
+  assert.equal((await post(ON, '{}')).status, 200);
 });
 
 test('upstream errors, redirects and odd answers become a plain 502', async () => {

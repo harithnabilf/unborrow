@@ -29,7 +29,13 @@ test('the published window and the window in the maths agree', () => {
   assert.equal(FIGURES.window.value, LIMIT_DAY);
 });
 
-test('modelling choices are written down', () => {
+test('the fee entry names both announcements and the dates each one covers', () => {
+  assert.match(FIGURES.fee.source, /GENERAL-26-28/);
+  assert.match(FIGURES.fee.label, /October 1, 2026 to September 30, 2027/);
+  assert.match(FIGURES.fee.label, /July to September 2026 .*GENERAL-25-20/);
+});
+
+test('modeling choices are written down', () => {
   assert.ok(ASSUMPTIONS.length > 0);
   for (const line of ASSUMPTIONS) assert.ok(typeof line === 'string' && line.trim());
 });

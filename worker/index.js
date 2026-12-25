@@ -35,9 +35,9 @@ async function plan(request, env) {
   if (request.method !== 'POST') return fail(405, 'Use POST.', { allow: 'POST' });
   if (!isEnabled(env)) return fail(503, 'GradBuddy is not connected.');
 
-  // Browsers send Origin on every POST. Refuse other sites so they can't use our key.
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return fail(403, 'Not allowed from this site.');
+  // Browsers send Origin on every POST, so a missing one is refused too. This stops other
+  // websites from using our key. A script can still fake it: see the rate limit note in wrangler.toml.
+  if (request.headers.get('origin') !== new URL(request.url).origin) return fail(403, 'Not allowed from this site.');
   if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') || '')) {
     return fail(415, 'Send JSON.');
   }
@@ -49,7 +49,7 @@ async function plan(request, env) {
     return fail(400, 'Could not read the request.');
   }
   if (body === null) return fail(413, 'That request is too large.');
-  if (!isJsonObject(body)) return fail(400, 'Send one JSON object.');
+  if (!parseObject(body)) return fail(400, 'Send one JSON object.');
 
   const target = upstreamUrl(env);
   if (!target) return fail(503, 'GradBuddy is not set up correctly.');
@@ -66,12 +66,12 @@ async function plan(request, env) {
       await upstream.body?.cancel();
       return fail(502, 'GradBuddy could not answer that request.');
     }
-    const answer = await readText(upstream.body, MAX_RESPONSE_BYTES);
-    const echoesKey = Boolean(env.GRADBUDDY_KEY) && answer?.includes(env.GRADBUDDY_KEY);
-    if (answer === null || echoesKey || !isJsonObject(answer)) {
+    const text = await readText(upstream.body, MAX_RESPONSE_BYTES);
+    const answer = text === null ? null : parseObject(text);
+    if (!answer || (env.GRADBUDDY_KEY && holds(answer, env.GRADBUDDY_KEY))) {
       return fail(502, 'GradBuddy sent an answer we could not use.');
     }
-    return json(200, JSON.parse(answer));
+    return json(200, answer);
   } catch {
     // Never pass the error on: its text can include the upstream address or details.
     return signal.aborted
@@ -108,13 +108,20 @@ async function readText(stream, limit) {
   }
 }
 
-function isJsonObject(text) {
+/** The JSON object in `text`, or null if it is anything else. */
+function parseObject(text) {
   try {
     const value = JSON.parse(text);
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+    return typeof value === 'object' && !Array.isArray(value) ? value : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Looks for `secret` in every decoded name and value, so JSON escapes such as \/ can't hide it. */
+function holds(value, secret) {
+  if (typeof value !== 'object' || value === null) return String(value).includes(secret);
+  return Object.entries(value).some(([name, inner]) => name.includes(secret) || holds(inner, secret));
 }
 
 function json(code, data, extra = {}) {

@@ -1,6 +1,8 @@
 // Drive the real app through script.json and record what the browser paints.
 //   node tools/video/record.mjs            record (needs timing.json from narrate.py)
 //   node tools/video/record.mjs --check    only check the facts and the page contract
+//   node tools/video/record.mjs --rehearse run every action and check it in under a minute or so,
+//                                          with one picture per scene in rehearsal/ and no recording
 // Output in VIDEO_WORK: frames/, frames.ffconcat, timeline.json
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +18,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const WORK = process.env.VIDEO_WORK || join(tmpdir(), 'unborrow-video');
 const PORT = Number(process.env.VIDEO_PORT) || 4199;
 const checkOnly = process.argv.includes('--check');
+const rehearse = process.argv.includes('--rehearse');
 const script = JSON.parse(readFileSync(join(HERE, 'script.json'), 'utf8'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -59,7 +62,8 @@ function runTests() {
 
 const CONTRACT = ['#loan-cash', ...Object.keys(script.sample.needs).map((n) => `.need input[data-need="${n}"]`),
   '#disbursed-on', '#graduates-on', '#loan-type', '#tear', '#tear-handle', '#day', '#stamp',
-  '#out-kept', '#out-late', '#out-cancelled', '#copy-message', '#download-ics', '#sources'];
+  '#strip', '#dial-face', '#row-fee', '#row-interest', '#out-kept', '#out-late', '#out-cancelled',
+  '#copy-message', '#download-ics', '#sources', '#figures'];
 
 // Cursor and labels live on <html>, outside <body>, so they never move the app's own layout.
 function overlay() {
@@ -114,8 +118,7 @@ async function run(browser, base) {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
-  // The optional GradBuddy panel asks a server that a static copy does not have. That one 404 is expected.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/gradbuddy/')) pageErrors.push(`${m.text()} ${m.location().url}`); });
+  page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`${m.text()} ${m.location().url}`); });
   await page.goto(base, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => typeof window.__unborrow?.set === 'function', null, { timeout: 5000 }).catch(() => fail('window.__unborrow.set is missing'));
@@ -130,7 +133,7 @@ async function run(browser, base) {
   const ids = (list) => list.map((s) => s.id).join();
   if (ids(timing.scenes) !== ids(script.scenes)) fail('timing.json does not match script.json. Run narrate.py again.');
 
-  const frames = join(WORK, 'frames');
+  const frames = join(WORK, rehearse ? 'rehearsal' : 'frames');
   rmSync(frames, { recursive: true, force: true });
   mkdirSync(frames, { recursive: true });
 
@@ -184,8 +187,8 @@ async function run(browser, base) {
     await scrollTo(y + (top + bottom) / 2 - viewport.height / 2, ms);
   }
   // Labels go to whichever corner covers none of the tear line, stamp, results or buttons.
-  async function showCard({ title, body, mono = 0 }) {
-    await page.evaluate(([t, b, monoPx]) => {
+  async function showCard({ title, body, mono = 0, mark = '' }) {
+    await page.evaluate(([t, b, monoPx, m0]) => {
       document.getElementById('vid-card')?.remove();
       const el = document.createElement('div');
       el.id = 'vid-card';
@@ -197,7 +200,14 @@ async function run(browser, base) {
       const p = document.createElement('div');
       Object.assign(p.style, { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
       if (monoPx) p.style.font = `500 ${monoPx}px/1.45 "DejaVu Sans Mono", ui-monospace, monospace`;
-      p.textContent = b;
+      const at = m0 ? b.indexOf(m0) : -1;
+      if (at < 0) p.textContent = b;
+      else {
+        const span = document.createElement('span');
+        span.id = 'vid-mark';
+        span.textContent = m0;
+        p.append(b.slice(0, at), span, b.slice(at + m0.length));
+      }
       el.append(h, p);
       document.documentElement.append(el);
       const guard = ['#tear-handle', '#stamp', '#out-kept', '#out-late', '#out-cancelled', '#copy-message', '#download-ics', '#done'].map((s) => document.querySelector(s)).filter(Boolean).map((e) => e.getBoundingClientRect());
@@ -209,7 +219,7 @@ async function run(browser, base) {
       el.style.left = `${best[0]}px`;
       el.style.top = `${best[1]}px`;
       return covered(best);
-    }, [title, body, mono]).then((px) => { if (px > 0) console.warn(`  note: label "${title}" covers ${Math.round(px)} px of a key element`); });
+    }, [title, body, mono, mark]).then((px) => { if (px > 0) console.warn(`  note: label "${title}" covers ${Math.round(px)} px of a key element`); });
   }
 
   const actions = {
@@ -277,16 +287,32 @@ async function run(browser, base) {
       await page.mouse.up();
       if (await valueOf('#day') !== day) fail(`The dial stopped on day ${await valueOf('#day')}, not ${day}`);
     },
-    expect: async ({ target, status, value }) => {
-      const got = await page.evaluate((s) => { const e = document.querySelector(s); return { status: e.dataset.status, value: Number(e.value) }; }, target);
+    // `strike` is the line drawn through the fee and interest: on, faded or off.
+    expect: async ({ target, status, value, strike }) => {
+      const got = await page.evaluate((s) => {
+        const e = document.querySelector(s);
+        const line = getComputedStyle(document.querySelector('#row-fee .ink'), '::after');
+        const drawn = line.transform === 'none' || new DOMMatrix(line.transform).a > 0.95;
+        return { status: e.dataset.status, value: Number(e.value), strike: !drawn ? 'off' : Number(line.opacity) < 1 ? 'faded' : 'on' };
+      }, target);
       if (status !== undefined && got.status !== status) fail(`${target} is "${got.status}", the narration says "${status}"`);
       if (value !== undefined && got.value !== value) fail(`${target} is ${got.value}, the narration says ${value}`);
+      if (strike !== undefined && got.strike !== strike) fail(`The line through the fee is "${got.strike}", the narration says "${strike}"`);
     },
-    showClipboard: async ({ title }) => {
+    // The start of the message, then the paragraph holding `mark`. A cut is shown as [...].
+    showClipboard: async ({ title, must = [], mark }) => {
       const text = await page.evaluate(() => navigator.clipboard.readText());
-      if (text.length < 40) fail('The copy button left nothing useful on the clipboard');
-      await showCard({ title, body: text.length > 700 ? `${text.slice(0, text.lastIndexOf('\n\n', 700))}\n\n[...]` : text, mono: 15 });
+      for (const words of [...must, mark]) if (!text.includes(words)) fail(`The copied message does not say "${words}":\n${text}`);
+      const parts = text.trim().split('\n\n');
+      const marked = parts.findIndex((p) => p.includes(mark));
+      const shown = [];
+      for (let i = 0, size = 0; i < marked && size + parts[i].length <= 620; i += 1) { shown.push(parts[i]); size += parts[i].length; }
+      if (shown.length < marked) shown.push('[...]');
+      shown.push(parts[marked]);
+      if (marked < parts.length - 1) shown.push('[...]');
+      await showCard({ title, body: shown.join('\n\n'), mono: 15, mark });
     },
+    highlight: () => page.evaluate(() => Object.assign(document.getElementById('vid-mark').style, { background: '#F7F2E6', color: '#1B1A17', boxShadow: '0 0 0 3px #F7F2E6' })),
     download: async ({ target, seconds }) => {
       const waiting = page.waitForEvent('download', { timeout: 6000 });
       waiting.catch(() => {});
@@ -294,8 +320,10 @@ async function run(browser, base) {
       downloadPath = join(WORK, 'reminder.ics');
       await (await waiting).saveAs(downloadPath);
     },
-    showDownload: async ({ title }) => {
+    showDownload: async ({ title, reminders }) => {
       const lines = readFileSync(downloadPath, 'utf8').replace(/\r\n /g, '').split(/\r\n/).filter((l) => /^(BEGIN:VEVENT|DTSTART|SUMMARY|TRIGGER|END:VEVENT)/.test(l));
+      const alarms = lines.filter((l) => l.startsWith('TRIGGER')).length;
+      if (alarms !== reminders) fail(`The calendar file has ${alarms} reminders, the narration says ${reminders}`);
       await showCard({ title, body: lines.join('\n').replace(/\\([,;\\])/g, '$1'), mono: 16 });
     },
     code: async ({ file, from }) => {
@@ -330,21 +358,29 @@ async function run(browser, base) {
     writeFileSync(join(frames, name), Buffer.from(data, 'base64'));
     shots.push({ name, t: metadata.timestamp });
   });
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 1920, maxHeight: appHeight, everyNthFrame: 1 });
-  for (let i = 0; i < 100 && !shots.length; i += 1) { await page.mouse.move(mouse.x + (i % 2), mouse.y); await sleep(30); }
-  if (!shots.length) fail('The browser sent no frames');
+  if (!rehearse) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 1920, maxHeight: appHeight, everyNthFrame: 1 });
+  for (let i = 0; !rehearse && i < 100 && !shots.length; i += 1) { await page.mouse.move(mouse.x + (i % 2), mouse.y); await sleep(30); }
+  if (!rehearse && !shots.length) fail('The browser sent no frames');
 
   const t0 = Date.now() / 1000;
   const timeline = [];
   let clock = 0;
+  // A rehearsal keeps the same clock but jumps over the quiet parts, leaving 0.4 s for transitions to end.
+  let skipped = 0;
+  const now = () => Date.now() / 1000 - t0 + skipped;
+  const waitUntil = async (time) => {
+    const left = time - now();
+    if (rehearse && left > 0.4) skipped += left - 0.4;
+    await sleep((time - now()) * 1000);
+  };
   for (const [n, scene] of script.scenes.entries()) {
     const plan = timing.scenes[n];
     const speechAt = clock + script.sceneLead;
-    const now = () => Date.now() / 1000 - t0;
-    await sleep((clock - now()) * 1000);
+    await waitUntil(clock);
     for (const a of scene.actions.filter((x) => x.at !== 'start')) {
       const due = speechAt + plan.lines[a.line].start + (a.offset || 0);
-      await sleep((due - now()) * 1000);
+      await waitUntil(due);
+      if (a.offset && now() - due > 0.35) console.warn(`  note: ${scene.id} ${a.do} starts ${(now() - due).toFixed(2)}s late`);
       await actions[a.do](a);
     }
     const over = now() - (clock + plan.hold);
@@ -352,10 +388,12 @@ async function run(browser, base) {
     console.log(`${scene.id}: starts ${clock.toFixed(2)}s, holds ${plan.hold.toFixed(2)}s, actions done ${(-over).toFixed(2)}s early`);
     timeline.push({ id: scene.id, wav: plan.wav, speechAt, lines: plan.lines });
     clock += plan.hold;
+    if (rehearse) { await sleep(400); await page.screenshot({ path: join(frames, `${scene.id}.jpg`), quality: 85 }); }
   }
-  await sleep((clock - (Date.now() / 1000 - t0)) * 1000);
-  await cdp.send('Page.stopScreencast');
+  await waitUntil(clock);
+  if (!rehearse) await cdp.send('Page.stopScreencast');
   if (pageErrors.length) fail(`The page logged errors while recording:\n${pageErrors.join('\n')}`);
+  if (rehearse) { console.log(`rehearsal ok, ${clock.toFixed(2)}s planned`); return; }
 
   // Each frame is shown until the next one was painted.
   const first = Math.max(0, shots.findLastIndex((s) => s.t <= t0));

@@ -1,0 +1,134 @@
+1
+00:00:00,000 --> 00:00:07,157
+Unborrow, a College/University division
+entry for Cosmo Hacks 2026, by Harith Nabil.
+
+2
+00:00:07,237 --> 00:00:12,240
+It is for US undergraduates whose federal
+student loan paid more than their bill.
+
+3
+00:00:12,940 --> 00:00:19,454
+The leftover loan money lands in the student's bank
+account. It can feel like free money, but it is borrowed.
+
+4
+00:00:19,534 --> 00:00:26,105
+Loan money sent back within 120 days of disbursement
+is cancelled, and so are its fee and interest.
+
+5
+00:00:26,185 --> 00:00:29,844
+After that, the same dollars are only an ordinary payment.
+
+6
+00:00:30,544 --> 00:00:34,993
+These are sample numbers. $2,400 of loan cash arrived.
+
+7
+00:00:35,073 --> 00:00:39,940
+The student types what this term still
+costs: rent, food, books, and transport.
+
+8
+00:00:40,020 --> 00:00:44,098
+That comes to $1,400, so $1,000 is spare.
+
+9
+00:00:44,798 --> 00:00:50,209
+The long receipt is the loan money. Drag the
+dotted line up, and the spare part tears off.
+
+10
+00:00:50,289 --> 00:00:54,713
+It stops at the money the student said
+they need, so rent and food stay put.
+
+11
+00:00:55,413 --> 00:00:59,320
+Day 40 is inside the window, so
+the strip is stamped cancelled.
+
+12
+00:00:59,400 --> 00:01:06,596
+The $10.68 loan fee and the $7.22
+of interest so far are struck out.
+
+13
+00:01:07,296 --> 00:01:12,088
+Now turn the day dial. Day 119 is
+the last day the app calls safe.
+
+14
+00:01:12,168 --> 00:01:19,144
+Sources word day 120 differently, so the stamp says to
+confirm, and the lines through the fee and interest fade.
+
+15
+00:01:19,224 --> 00:01:25,242
+One day later, it slams over to payment. The lines
+come off, so the fee and interest count again.
+
+16
+00:01:25,942 --> 00:01:32,823
+The deadline is the smaller part. Missing it
+by a day leaves about $33 owed on this $1,000.
+
+17
+00:01:32,903 --> 00:01:40,153
+Keep the $1,000 and pay it back over ten years
+after school, and the total is about $1,696.
+
+18
+00:01:40,233 --> 00:01:45,452
+So most of the saving comes from owing less, and
+sending spare money back late can still help.
+
+19
+00:01:46,152 --> 00:01:50,645
+When the student decides, they can copy
+a message for the financial aid office.
+
+20
+00:01:50,726 --> 00:01:55,842
+It asks the school to cancel this part of the
+loan, and asks how to borrow less next term.
+
+21
+00:01:55,922 --> 00:02:01,416
+They can also download a calendar file with
+two reminders. The app itself moves no money.
+
+22
+00:02:02,116 --> 00:02:08,939
+Unborrow is a static web page. The math is a small
+set of pure functions, checked by automated tests.
+
+23
+00:02:09,019 --> 00:02:15,349
+Each published rate and rule is kept in one file, with
+its source and date, and listed in the sources panel.
+
+24
+00:02:15,429 --> 00:02:18,321
+It was built with Claude Code and AI agents.
+
+25
+00:02:19,021 --> 00:02:28,314
+It covers US federal undergraduate Direct Loans
+first disbursed from July 1, 2026 to June 30, 2027.
+
+26
+00:02:28,394 --> 00:02:33,864
+The results are estimates, not financial advice.
+The school confirms the dates and amounts.
+
+27
+00:02:34,564 --> 00:02:38,160
+Unborrow. Keep what you need, and
+see what the rest really costs.
+
+28
+00:02:38,240 --> 00:02:40,315
+The voice in this video is synthetic.

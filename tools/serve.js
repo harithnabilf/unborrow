@@ -20,4 +20,7 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'content-type': 'text/plain' });
     res.end('Not found');
   }
+}).on('error', (error) => {
+  console.error(error.code === 'EADDRINUSE' ? `Port ${port} is busy. Try another one: PORT=${port + 1} npm start` : error.message);
+  process.exit(1);
 }).listen(port, '127.0.0.1', () => console.log(`Unborrow is running at http://localhost:${port}`));
