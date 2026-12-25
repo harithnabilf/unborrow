@@ -60,7 +60,7 @@ It needs no key and no server of our own. The browser calls GradBuddy only when 
 - The panel needs GradBuddy's service to be up, and it lists only colleges in the student's home state.
 - No students have tried it yet.
 - It covers only US federal undergraduate Direct Loans, subsidized and unsubsidized, from one loan year.
-- It assumes a 10-year plan and one slice of a larger loan. Real bills will differ.
+- It assumes a 10-year plan and one slice of a larger loan. The plan has a $50 monthly minimum that the app does not apply, so a student with a small total would finish sooner and pay less. Real bills will differ.
 
 ## Five more questions
 

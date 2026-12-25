@@ -49,7 +49,7 @@ export const FIGURES = {
 export const ASSUMPTIONS = [
   'Interest is simple daily interest: principal x rate / 365.25. Some loan servicers divide by 365, which adds about 20 cents to the total for each $1,000 kept in the sample.',
   'Interest that builds up before repayment is paid off first and is never added to the loan. A federal rule in force since July 1, 2023 (Federal Register 2022-23447) ended that for loans entering repayment.',
-  'The amount you choose is treated as one slice of a larger loan, repaid in equal monthly payments over 10 years. That fits Direct Loans that total under $25,000. A total of $25,000 or more can mean a longer plan, which costs more.',
+  'The amount you choose is treated as one slice of a larger loan, repaid in equal monthly payments over 10 years. That fits Direct Loans that total under $25,000. A total of $25,000 or more can mean a longer plan, which costs more. The plan also has a minimum of $50 a month, so someone with a small total would finish sooner and pay less than shown here.',
   'The first monthly payment is counted one month after the grace period ends.',
   'A payment sent after the window covers interest first, then the loan itself.',
   'We treat day 119 as the last safe day, because the federal handbook words day 120 two ways.',

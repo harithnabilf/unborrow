@@ -11,7 +11,7 @@ Unborrow is a small web app that shows what leftover student loan cash really co
 
 **Estimates only, not financial advice.** Check your own numbers with your school's financial aid office or your loan servicer.
 
-Built for Cosmo Hacks 2026, College/University division.
+Built for Cosmo Hacks 2026, College/University division (the event site calls it College+). The event's theme is Tech for Student & Community Life.
 
 ## Who it is for
 
@@ -110,6 +110,7 @@ Two more rules shape the math and the message to your school:
 - Interest is simple daily interest. Interest that builds up before repayment starts is paid off first and never added to the loan.
 - Some servicers divide by 365 days, not 365.25. In the sample that raises the total repaid by about 20 cents for each $1,000 kept.
 - The amount you pick is treated as one slice of a larger loan on a 10-year plan. Totals of $25,000 or more can have a longer plan, which costs more.
+- [34 CFR 685.208](https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-685/subpart-B/section-685.208) sets a minimum of $50 a month on this plan, and the app does not apply it. A student who owes little in total (with the sample's dates, about $3,500 or less borrowed) would finish sooner and pay less than the app shows.
 - It assumes no missed payments, extra payments, forgiveness or income-based plan.
 - The GradBuddy panel lists only colleges in your home state.
 - The link to the full plan is the one in GradBuddy's answer. On December 26, 2026 it opened on `uat.gradbuddy.io`, which looks like a test address, while GradBuddy's documentation says these links open on gradbuddy.io. The plan loaded there with the same totals.
