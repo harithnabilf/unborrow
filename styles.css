@@ -209,6 +209,7 @@ footer { color: var(--soft); font-size: 16px; }
 .noscript { padding: 24px 60px; background: var(--paper); color: var(--print); }
 
 @media (max-width: 1599px) {
+  input[type=date] { padding: 0 6px; font-size: 14px; } /* room for the whole year beside the calendar icon */
   .counter { gap: 0 44px; padding: 0 36px; grid-template-columns: minmax(290px, 360px) minmax(370px, 440px) minmax(400px, 560px); }
   h1 { font-size: 38px; }
   .receipt { font-size: 13px; }
@@ -258,7 +259,6 @@ footer { color: var(--soft); font-size: 16px; }
   .slot { margin: 0; border-radius: 8px; }
   .receipt { margin-inline: 10px; font-size: 12px; }
   .paper { padding-inline: 16px; }
-  input[type=date] { padding: 0 6px; font-size: 14px; }
   .roll { margin-inline: -16px; }
   .bill { left: 16px; right: 16px; font-size: 12px; }
   .r-head b, .total, .stub-empty b { font-size: 14px; }

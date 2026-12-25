@@ -112,6 +112,7 @@ Two more rules shape the math and the message to your school:
 - The amount you pick is treated as one slice of a larger loan on a 10-year plan. Totals of $25,000 or more can have a longer plan, which costs more.
 - It assumes no missed payments, extra payments, forgiveness or income-based plan.
 - The GradBuddy panel lists only colleges in your home state.
+- The link to the full plan is the one in GradBuddy's answer. On December 26, 2026 it opened on `uat.gradbuddy.io`, which looks like a test address, while GradBuddy's documentation says these links open on gradbuddy.io. The plan loaded there with the same totals.
 - It does not know your school's own process for taking money back. Ask the financial aid office first.
 - No students have tried it yet.
 
@@ -136,7 +137,7 @@ The second request sends back the tuition, grants and starting pay from the firs
 
 **No key is needed**, and the browser calls GradBuddy directly. GradBuddy asks apps to send a name so it knows who is calling. That is optional, and `PARTNER` in `src/gradbuddy.js` is where it goes.
 
-**Tested for real on December 25, 2026.** `src/gradbuddy.js` was run against the live service from Node, and the finished panel was run against it in Chromium. Both used the sample student in GradBuddy's own documentation: University of Minnesota-Twin Cities, Economics, Minnesota, $48,000 family income. These are GradBuddy's estimates for that student with $1,000 torn off:
+**Tested for real on December 25, 2026.** `src/gradbuddy.js` was run against the live service from Node, and the finished panel was run against it in Chromium. Both used the sample student in GradBuddy's own documentation: University of Minnesota-Twin Cities, Economics, Minnesota, $48,000 family income. On December 26, 2026 the panel was run again on the live site, in Microsoft Edge at 1280 and 390 pixels wide, with the same results. These are GradBuddy's estimates for that student with $1,000 torn off:
 
 | Whole degree | Borrow | Repay |
 | --- | --- | --- |
