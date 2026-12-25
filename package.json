@@ -1,0 +1,13 @@
+{
+  "name": "unborrow",
+  "version": "1.0.0",
+  "description": "See what the student loan money you don't need really costs, and tear it off before day 120.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

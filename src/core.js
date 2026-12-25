@@ -1,0 +1,114 @@
+// Unborrow core: pure functions, no DOM, no network, no clock.
+// Money is whole cents. Dates are 'YYYY-MM-DD' strings handled in UTC.
+
+const MS_PER_DAY = 86_400_000;
+const DAYS_PER_YEAR = 365.25;
+
+export const LIMIT_DAY = 120;
+export const SAFE_DAY = LIMIT_DAY - 1;
+
+export function dayNumber(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+  if (!m) throw new RangeError(`Not a date: ${iso}`);
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const ms = Date.UTC(y, mo - 1, d);
+  const back = new Date(ms);
+  if (back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) throw new RangeError(`Not a date: ${iso}`);
+  return ms / MS_PER_DAY;
+}
+
+export function addDays(iso, days) {
+  return new Date((dayNumber(iso) + days) * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+export function addMonths(iso, months) {
+  dayNumber(iso);
+  const [y, m, d] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+export function daysBetween(fromIso, toIso) {
+  return dayNumber(toIso) - dayNumber(fromIso);
+}
+
+/** 'before' | 'open' (day 0 to 119) | 'confirm' (day 120) | 'closed' (day 121 on) */
+export function windowStatus(day) {
+  if (day < 0) return 'before';
+  if (day <= SAFE_DAY) return 'open';
+  if (day === LIMIT_DAY) return 'confirm';
+  return 'closed';
+}
+
+/** Loan cash that is not needed before the next disbursement. Never negative. */
+export function spareCash(loanCashCents, needsCents) {
+  const needs = needsCents.reduce((sum, n) => sum + Math.max(0, Math.round(n) || 0), 0);
+  return { needs, spare: Math.max(0, loanCashCents - needs), short: Math.max(0, needs - loanCashCents) };
+}
+
+/** The student receives net cash; they borrowed gross. net + fee === gross, to the cent. */
+export function grossFromNet(netCents, feeRate) {
+  const gross = Math.round(netCents / (1 - feeRate));
+  return { gross, fee: gross - netCents };
+}
+
+export function simpleInterest(principalCents, rate, days) {
+  return Math.round((principalCents * rate * Math.max(0, days)) / DAYS_PER_YEAR);
+}
+
+export function amortise(balanceCents, rate, years) {
+  const n = Math.round(years * 12);
+  if (balanceCents <= 0) return { monthly: 0, total: 0, months: n };
+  const i = rate / 12;
+  const monthly = i === 0 ? balanceCents / n : (balanceCents * i) / (1 - (1 + i) ** -n);
+  return { monthly: Math.round(monthly), total: Math.round(monthly * n), months: n };
+}
+
+/**
+ * What happens to `amountCents` of loan cash under each choice.
+ *   cancelled: sent back inside the window, so that slice never existed
+ *   late:      the same dollars sent on `day` as an ordinary payment
+ *   kept:      not sent back, repaid on schedule
+ */
+export function compare({ amountCents, day, disbursedOn, repaymentStartsOn, rate, fee, years, subsidized = false }) {
+  if (!Number.isInteger(amountCents) || amountCents < 0) throw new RangeError('amountCents must be a whole number of cents, zero or more');
+  if (!Number.isInteger(day) || day < 0) throw new RangeError('day must be a whole number, zero or more');
+  const toRepayment = Math.max(0, daysBetween(disbursedOn, repaymentStartsOn));
+  const { gross, fee: feeCents } = grossFromNet(amountCents, fee);
+  // Subsidized loans are not charged interest in school or during grace.
+  const interestDays = (d) => (subsidized ? Math.max(0, d - toRepayment) : d);
+
+  const interestToDay = simpleInterest(gross, rate, interestDays(day));
+  const status = windowStatus(day);
+
+  const keptInterest = simpleInterest(gross, rate, interestDays(toRepayment));
+  const keptPlan = amortise(gross + keptInterest, rate, years);
+
+  const lateLeft = Math.max(0, gross + interestToDay - amountCents);
+  const lateGrowthDays = Math.max(0, interestDays(Math.max(toRepayment, day)) - interestDays(day));
+  const latePlan = amortise(lateLeft + simpleInterest(lateLeft, rate, lateGrowthDays), rate, years);
+
+  return {
+    status,
+    amount: amountCents,
+    gross,
+    fee: feeCents,
+    interestToDay,
+    cancelled: { feeRemoved: feeCents, interestRemoved: interestToDay, stillOwed: 0 },
+    late: { stillOwed: lateLeft, laterRepaid: latePlan.total },
+    kept: {
+      interestBeforeRepayment: keptInterest,
+      balanceAtRepayment: gross + keptInterest,
+      monthly: keptPlan.monthly,
+      totalRepaid: keptPlan.total,
+    },
+  };
+}
+
+export function dollars(cents, { whole = false } = {}) {
+  const value = whole ? Math.round(cents / 100) : cents / 100;
+  return value.toLocaleString('en-US', {
+    style: 'currency', currency: 'USD',
+    minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2,
+  });
+}
