@@ -13,7 +13,8 @@ export function dayNumber(iso) {
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const ms = Date.UTC(y, mo - 1, d);
   const back = new Date(ms);
-  if (back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) throw new RangeError(`Not a date: ${iso}`);
+  // Date.UTC reads years 0 to 99 as 1900 to 1999, so a half-typed year must be caught here.
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) throw new RangeError(`Not a date: ${iso}`);
   return ms / MS_PER_DAY;
 }
 
@@ -52,8 +53,10 @@ export function grossFromNet(netCents, feeRate) {
   return { gross, fee: gross - netCents };
 }
 
+const exactInterest = (principalCents, rate, days) => (principalCents * rate * Math.max(0, days)) / DAYS_PER_YEAR;
+
 export function simpleInterest(principalCents, rate, days) {
-  return Math.round((principalCents * rate * Math.max(0, days)) / DAYS_PER_YEAR);
+  return Math.round(exactInterest(principalCents, rate, days));
 }
 
 export function amortise(balanceCents, rate, years) {
@@ -84,9 +87,10 @@ export function compare({ amountCents, day, disbursedOn, repaymentStartsOn, rate
   const keptInterest = simpleInterest(gross, rate, interestDays(toRepayment));
   const keptPlan = amortise(gross + keptInterest, rate, years);
 
-  const lateLeft = Math.max(0, gross + interestToDay - amountCents);
+  // Round only at the end: rounding each step could make a later payment look a cent or two cheaper.
+  const lateLeft = Math.max(0, gross + exactInterest(gross, rate, interestDays(day)) - amountCents);
   const lateGrowthDays = Math.max(0, interestDays(Math.max(toRepayment, day)) - interestDays(day));
-  const latePlan = amortise(lateLeft + simpleInterest(lateLeft, rate, lateGrowthDays), rate, years);
+  const latePlan = amortise(lateLeft + exactInterest(lateLeft, rate, lateGrowthDays), rate, years);
 
   return {
     status,
@@ -95,7 +99,7 @@ export function compare({ amountCents, day, disbursedOn, repaymentStartsOn, rate
     fee: feeCents,
     interestToDay,
     cancelled: { feeRemoved: feeCents, interestRemoved: interestToDay, stillOwed: 0 },
-    late: { stillOwed: lateLeft, laterRepaid: latePlan.total },
+    late: { stillOwed: Math.round(lateLeft), laterRepaid: latePlan.total },
     kept: {
       interestBeforeRepayment: keptInterest,
       balanceAtRepayment: gross + keptInterest,

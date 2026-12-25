@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unborrow: send back the student loan money you don't need</title>
+<meta name="description" content="Tear the part you don't need off your student loan and see what it costs to send it back in time, send it late, or keep it.">
+<meta name="theme-color" content="#123C32">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/martian-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main class="counter">
+  <section class="intro" aria-labelledby="title">
+    <p class="wordmark">Unborrow</p>
+    <h1 id="title">Loan money you don't need can go back.</h1>
+    <p class="lede">Your federal student loan paid more than your bill, so the rest landed in your bank account. It is still borrowed. Send back what you don't need within <span data-fig="window"></span> days and the fee and interest on that part are cancelled.</p>
+
+    <form id="facts" novalidate>
+      <p class="sample" id="sample">Sample numbers, change them</p>
+      <div class="field wide">
+        <label for="loan-cash">Loan cash you received</label>
+        <span class="money"><input id="loan-cash" type="number" inputmode="decimal" min="0" max="24999" step="any" value="2400" autocomplete="off" aria-describedby="err-cash"></span>
+        <p class="err" id="err-cash" hidden></p>
+      </div>
+      <fieldset class="need">
+        <legend>What you still need it for this term</legend>
+        <div class="field"><label for="n-rent">Rent</label><span class="money"><input id="n-rent" data-need="rent" type="number" inputmode="decimal" min="0" max="24999" step="any" value="700" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-food">Food</label><span class="money"><input id="n-food" data-need="food" type="number" inputmode="decimal" min="0" max="24999" step="any" value="450" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-books">Books</label><span class="money"><input id="n-books" data-need="books" type="number" inputmode="decimal" min="0" max="24999" step="any" value="150" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-transport">Transport</label><span class="money"><input id="n-transport" data-need="transport" type="number" inputmode="decimal" min="0" max="24999" step="any" value="100" autocomplete="off" aria-describedby="err-need"></span></div>
+        <div class="field"><label for="n-other">Anything else</label><span class="money"><input id="n-other" data-need="other" type="number" inputmode="decimal" min="0" max="24999" step="any" value="0" autocomplete="off" aria-describedby="err-need"></span></div>
+        <p class="err" id="err-need" hidden></p>
+      </fieldset>
+      <div class="field">
+        <label for="disbursed-on">Loan paid out on</label>
+        <input id="disbursed-on" type="date" value="2026-08-28" aria-describedby="err-disbursed">
+      </div>
+      <div class="field">
+        <label for="graduates-on">You graduate on</label>
+        <input id="graduates-on" type="date" value="2030-05-15" aria-describedby="err-graduates">
+      </div>
+      <p class="err" id="err-disbursed" hidden></p>
+      <p class="err" id="err-graduates" hidden></p>
+      <div class="field wide">
+        <label for="loan-type">Loan type</label>
+        <select id="loan-type" aria-describedby="type-note">
+          <option value="unsubsidized">Direct Unsubsidized</option>
+          <option value="subsidized">Direct Subsidized</option>
+        </select>
+        <p class="hint" id="type-note"></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="printer" aria-labelledby="receipt-title">
+    <h2 id="receipt-title" class="sr">Your loan receipt</h2>
+    <div class="slot" aria-hidden="true"></div>
+    <div class="receipt" id="receipt">
+      <div class="paper kept">
+        <div class="r-head"><b>LOAN RECEIPT</b><span id="r-date"></span></div>
+        <div class="row total"><span>CASH TO YOU</span><span id="r-cash"></span></div>
+        <p class="r-title">YOU STILL NEED</p>
+        <div id="r-needs"></div>
+        <div class="row spare"><span id="r-spare-label"></span><span id="r-spare"></span></div>
+        <div class="roll" id="roll-kept"><div class="bills" id="bills-kept" aria-hidden="true"></div></div>
+      </div>
+
+      <div class="tear-line" id="tear-handle">
+        <input id="tear" type="range" min="0" max="1000" step="10" value="0" aria-label="Dollars to tear off and send back">
+        <span class="perf" aria-hidden="true"></span>
+        <span class="grip" aria-hidden="true"><svg viewBox="0 0 16 20" width="14" height="18"><path d="M8 1 3 7h10zM8 19l5-6H3z" fill="currentColor"/></svg><span id="grip-text">Drag up to tear</span></span>
+      </div>
+
+      <div class="paper strip" id="strip">
+        <div class="roll" id="roll-torn"><div class="bills" id="bills-torn" aria-hidden="true"></div></div>
+        <div class="stub">
+          <div class="stub-empty" id="stub-empty"></div>
+          <div class="stub-lines" id="stub-lines">
+            <div class="row total"><span>TORN OFF</span><span id="s-amount"></span></div>
+            <div class="row charge" id="row-fee"><span class="ink">LOAN FEE</span><span class="ink" id="s-fee"></span></div>
+            <div class="row charge" id="row-interest"><span class="ink">INTEREST TO DAY <span id="s-day"></span></span><span class="ink" id="s-interest"></span></div>
+            <div class="row owed"><span>STILL OWED</span><span id="s-owed"></span></div>
+          </div>
+          <div class="stamp" id="stamp" data-status="open">CANCELLED</div>
+        </div>
+      </div>
+    </div>
+    <p class="tear-tools"><button type="button" class="plain" id="tear-all">Tear off all the spare</button></p>
+  </section>
+
+  <div class="results">
+    <section class="dial-box" aria-labelledby="dial-title">
+      <h2 id="dial-title">When would you send it?</h2>
+      <div class="dial" id="dial">
+        <svg id="dial-face" viewBox="0 0 400 212" aria-hidden="true"></svg>
+        <input id="day" type="range" min="0" max="180" step="1" value="40" aria-label="Days since the loan was paid out">
+      </div>
+    </section>
+
+    <section class="endings" aria-labelledby="endings-title">
+      <h2 id="endings-title"></h2>
+      <dl>
+        <div class="ending" id="end-cancelled"><dt>Send it back in time<small id="sub-cancelled"></small></dt><dd><span id="out-cancelled"></span><small>still owed</small></dd></div>
+        <div class="ending" id="end-late"><dt>Send it late<small id="sub-late"></small></dt><dd><span id="out-late"></span><small>still owed</small></dd></div>
+        <div class="ending" id="end-kept"><dt>Keep it and spend it<small id="sub-kept"></small></dt><dd><span id="out-kept"></span><small>total repaid</small></dd></div>
+      </dl>
+      <p class="truth" id="truth"></p>
+      <p class="fine">Estimates for US federal undergraduate loans. Not financial advice.</p>
+      <p class="sr" id="live" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" id="copy-message">Copy a message to my school</button>
+        <button type="button" id="download-ics">Add the last safe day to my calendar</button>
+      </div>
+      <p class="done" id="done" role="status" aria-live="polite"></p>
+      <textarea id="copy-fallback" readonly hidden rows="8" aria-label="Message to copy"></textarea>
+    </section>
+  </div>
+</main>
+
+<div class="below">
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Before you send anything back</h2>
+    <ul>
+      <li><strong>Keep the money you need.</strong> Rent and food come first. If you are not sure, keep it and talk to your aid office.</li>
+      <li><strong>The deadline is not the main thing.</strong> Most of the saving comes from owing less. If you miss the window, paying the spare money back early still helps.</li>
+      <li><strong>Treat day <span id="safe-day"></span> as the last safe day.</strong> Sources word day <span data-fig="window"></span> differently, so ask your school to confirm it.</li>
+      <li><strong>These are estimates, not financial advice.</strong> They cover US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027, and nothing else. What you type stays in this page.</li>
+    </ul>
+  </section>
+
+  <section id="gradbuddy" aria-labelledby="gb-title" hidden>
+    <h2 id="gb-title">Compare with a GradBuddy plan</h2>
+    <p>GradBuddy is a separate service. Nothing is sent to it until you press the button. This sends your loan cash, the amount torn off, your dates and your loan type.</p>
+    <button type="button" id="gb-ask">Ask GradBuddy</button>
+    <pre id="gb-answer" role="status" aria-live="polite" tabindex="0" hidden></pre>
+  </section>
+
+  <details id="sources">
+    <summary>Where the numbers come from</summary>
+    <dl id="figures"></dl>
+    <h3>What we assumed</h3>
+    <ul id="assumptions"></ul>
+  </details>
+
+  <footer>Made for Cosmo Hacks 2026, College/University division. Not connected to the US Department of Education or any school.</footer>
+</div>
+<noscript><p class="noscript">This page does its math in your browser, so it needs JavaScript turned on.</p></noscript>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

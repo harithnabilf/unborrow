@@ -1,0 +1,22 @@
+# Optional: the site also runs as plain static files (GitHub Pages) without this Worker.
+# Deploy with: npx wrangler deploy
+name = "unborrow"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+# Copies only the public files into dist/, so tests, docs and the video are not uploaded.
+# .github/workflows/pages.yml runs the same command: change both together.
+[build]
+command = '''node -e "const f=require('fs');f.rmSync('dist',{recursive:true,force:true});f.mkdirSync('dist');for(const n of f.readdirSync('.'))if(/\.(html|css|js|svg|png|ico)$/.test(n)||['src','fonts','assets'].includes(n))f.cpSync(n,'dist/'+n,{recursive:true})"'''
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Leave "false" until the request format is confirmed against GradBuddy's own docs.
+GRADBUDDY_ENABLED = "false"
+GRADBUDDY_URL = "https://plan.gradbuddy.io/v1/plan"
+
+# If GradBuddy needs a key, never write it here. Run: npx wrangler secret put GRADBUDDY_KEY

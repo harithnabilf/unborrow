@@ -1,0 +1,261 @@
+{
+  "title": "Unborrow",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "lineGap": 0.28,
+  "sceneLead": 0.35,
+  "sceneTail": 0.55,
+  "view": {
+    "cssWidth": 1700,
+    "band": 116,
+    "bandColor": "0x1B1A17",
+    "textColor": "F7F2E6"
+  },
+  "minSeconds": 130,
+  "maxSeconds": 170,
+  "sample": {
+    "loanCash": 2400,
+    "needs": {
+      "rent": 700,
+      "food": 450,
+      "books": 150,
+      "transport": 100,
+      "other": 0
+    },
+    "disbursedOn": "2026-08-28",
+    "graduatesOn": "2030-05-15",
+    "loanType": "unsubsidized",
+    "tear": 0,
+    "day": 40
+  },
+  "preset": {
+    "needs": {
+      "rent": 0,
+      "food": 0,
+      "books": 0,
+      "transport": 0,
+      "other": 0
+    }
+  },
+  "facts": [
+    { "what": "loan fee on the $1,000 strip", "path": "fee", "day": 40, "cents": 1068 },
+    { "what": "interest on the strip by day 40", "path": "interestToDay", "day": 40, "cents": 722 },
+    { "what": "still owed after a day 121 payment, spoken as about $33", "path": "late.stillOwed", "day": 121, "cents": 3300, "within": 50 },
+    { "what": "total repaid if kept, spoken as about $1,757", "path": "kept.totalRepaid", "day": 121, "cents": 175700, "within": 50 }
+  ],
+  "scenes": [
+    {
+      "id": "01-division",
+      "lines": [
+        {
+          "text": "Unborrow, a College/University division entry for Cosmo Hacks 2026, by Harith Nabil.",
+          "say": "Unborrow, a College, University division entry for Cosmo Hacks twenty twenty-six, by Harith Nabil."
+        },
+        {
+          "text": "It is for US undergraduates whose federal student loan paid more than their bill."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "card", "at": "start", "title": "Unborrow", "body": "College/University division entry\nCosmo Hacks 2026\nHarith Nabil" },
+        { "line": 1, "do": "point", "target": "#loan-cash", "seconds": 1.4 }
+      ]
+    },
+    {
+      "id": "02-problem",
+      "lines": [
+        {
+          "text": "The leftover loan money lands in the student's bank account. It can feel like free money, but it is borrowed."
+        },
+        {
+          "text": "Loan money sent back within 120 days of disbursement is cancelled, and so are its fee and interest.",
+          "say": "Loan money sent back within one hundred twenty days of disbursement is cancelled, and so are its fee and interest."
+        },
+        {
+          "text": "After that, the same dollars are only an ordinary payment."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "clearCard" },
+        { "line": 0, "offset": 0.4, "do": "frame", "targets": [ "#tear-handle", "#stamp" ], "seconds": 1.2 },
+        { "line": 1, "do": "point", "target": "#day", "seconds": 1.4 }
+      ]
+    },
+    {
+      "id": "03-needs",
+      "lines": [
+        {
+          "text": "These are sample numbers. $2,400 of loan cash arrived.",
+          "say": "These are sample numbers. Twenty-four hundred dollars of loan cash arrived."
+        },
+        {
+          "text": "The student types what this term still costs: rent, food, books, and transport."
+        },
+        {
+          "text": "That comes to $1,400, so $1,000 is spare.",
+          "say": "That comes to fourteen hundred dollars, so one thousand dollars is spare."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#loan-cash", ".need input[data-need=\"rent\"]", ".need input[data-need=\"transport\"]" ], "seconds": 1.0 },
+        { "line": 0, "offset": 1.2, "do": "point", "target": "#loan-cash", "seconds": 0.8 },
+        { "line": 1, "do": "type", "target": ".need input[data-need=\"rent\"]", "value": "700" },
+        { "line": 1, "do": "type", "target": ".need input[data-need=\"food\"]", "value": "450" },
+        { "line": 1, "do": "type", "target": ".need input[data-need=\"books\"]", "value": "150" },
+        { "line": 1, "do": "type", "target": ".need input[data-need=\"transport\"]", "value": "100" }
+      ]
+    },
+    {
+      "id": "04-tear",
+      "lines": [
+        {
+          "text": "The long receipt is the loan money. Drag the dotted line up, and the spare part tears off."
+        },
+        {
+          "text": "It stops at the money the student said they need, so rent and food stay put."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#tear-handle", "#stamp" ], "seconds": 0.9 },
+        { "line": 0, "offset": 2.0, "do": "tear", "dollars": 1000, "seconds": 5.0 },
+        { "line": 1, "do": "expect", "target": "#tear", "value": 1000 }
+      ]
+    },
+    {
+      "id": "05-cancelled",
+      "lines": [
+        {
+          "text": "Day 40 is inside the window, so the strip is stamped cancelled.",
+          "say": "Day forty is inside the window, so the strip is stamped cancelled."
+        },
+        {
+          "text": "The $10.68 loan fee and the $7.22 of interest so far are struck out.",
+          "say": "The ten dollar and sixty-eight cent loan fee, and the seven dollars and twenty-two cents of interest so far, are struck out."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#stamp", "#day" ], "seconds": 0.9 },
+        { "line": 0, "do": "expect", "target": "#stamp", "status": "open" },
+        { "line": 0, "offset": 1.0, "do": "point", "target": "#stamp", "seconds": 1.0, "beside": true },
+        { "line": 1, "do": "point", "target": "#row-fee", "seconds": 0.9, "beside": true },
+        { "line": 1, "offset": 2.6, "do": "point", "target": "#row-interest", "seconds": 0.8, "beside": true }
+      ]
+    },
+    {
+      "id": "06-dial",
+      "lines": [
+        {
+          "text": "Now turn the day dial. Day 119 is the last day the app calls safe.",
+          "say": "Now turn the day dial. Day one nineteen is the last day the app calls safe."
+        },
+        {
+          "text": "Sources word day 120 differently, so the stamp says to confirm with the school.",
+          "say": "Sources word day one twenty differently, so the stamp says to confirm with the school."
+        },
+        {
+          "text": "One day later, it slams over to payment. The fee and interest print back on."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#stamp", "#day" ], "seconds": 0.5 },
+        { "line": 0, "offset": 0.7, "do": "dial", "day": 119, "seconds": 3.4 },
+        { "line": 0, "do": "expect", "target": "#stamp", "status": "open" },
+        { "line": 1, "offset": 0.2, "do": "dial", "day": 120, "seconds": 0.5 },
+        { "line": 1, "do": "expect", "target": "#stamp", "status": "confirm" },
+        { "line": 2, "offset": 0.4, "do": "dial", "day": 121, "seconds": 0.5 },
+        { "line": 2, "do": "expect", "target": "#stamp", "status": "closed" },
+        { "line": 2, "offset": 2.0, "do": "point", "target": "#row-interest", "seconds": 0.9, "beside": true }
+      ]
+    },
+    {
+      "id": "07-honest",
+      "lines": [
+        {
+          "text": "The deadline is the smaller part. Missing it by a day leaves about $33 owed on this $1,000.",
+          "say": "The deadline is the smaller part. Missing it by a day leaves about thirty-three dollars owed on this one thousand."
+        },
+        {
+          "text": "Keep the $1,000 and pay it back over ten years after school, and the total is about $1,757.",
+          "say": "Keep the thousand and pay it back over ten years after school, and the total is about seventeen hundred and fifty-seven dollars."
+        },
+        {
+          "text": "So most of the saving comes from owing less, and sending spare money back late can still help."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#out-kept", "#out-late", "#out-cancelled" ], "seconds": 1.0 },
+        { "line": 0, "offset": 2.6, "do": "point", "target": "#out-late", "seconds": 0.9, "beside": true },
+        { "line": 1, "offset": 0.3, "do": "point", "target": "#out-kept", "seconds": 1.0, "beside": true }
+      ]
+    },
+    {
+      "id": "08-outputs",
+      "lines": [
+        {
+          "text": "When the student decides, they can copy a message for the financial aid office,"
+        },
+        {
+          "text": "and download a calendar file with the deadline. The app itself moves no money."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "dial", "day": 40, "seconds": 1.3 },
+        { "line": 0, "offset": 1.4, "do": "frame", "targets": [ "#copy-message", "#download-ics" ], "seconds": 0.4 },
+        { "line": 0, "offset": 1.9, "do": "click", "target": "#copy-message", "seconds": 0.7 },
+        { "line": 0, "offset": 2.5, "do": "showClipboard", "title": "What was copied" },
+        { "line": 1, "do": "download", "target": "#download-ics", "seconds": 0.8 },
+        { "line": 1, "offset": 1.5, "do": "showDownload", "title": "The calendar file" }
+      ]
+    },
+    {
+      "id": "09-built",
+      "lines": [
+        {
+          "text": "Unborrow is a static web page. The math is a small set of pure functions, checked by automated tests."
+        },
+        {
+          "text": "Each published rate and rule is kept in one file, with its source and date, and listed in the sources panel."
+        },
+        {
+          "text": "It was built with Claude Code and AI agents."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "clearCard" },
+        { "line": 0, "offset": 0.2, "do": "code", "file": "src/core.js", "from": "export function windowStatus", "tests": true },
+        { "line": 1, "offset": 0.2, "do": "clearCard" },
+        { "line": 1, "offset": 0.3, "do": "openDetails", "target": "#sources", "seconds": 1.0 }
+      ]
+    },
+    {
+      "id": "10-limits",
+      "lines": [
+        {
+          "text": "It covers US federal undergraduate Direct Loans first disbursed from July 1, 2026 to June 30, 2027.",
+          "say": "It covers U.S. federal undergraduate Direct Loans first disbursed from July first, twenty twenty-six, to June thirtieth, twenty twenty-seven."
+        },
+        {
+          "text": "The results are estimates, not financial advice. The school confirms the dates and amounts."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "closeDetails", "target": "#sources" },
+        { "line": 0, "offset": 0.1, "do": "frame", "targets": [ ".notes" ], "seconds": 1.2 }
+      ]
+    },
+    {
+      "id": "11-close",
+      "lines": [
+        {
+          "text": "Unborrow. Keep what you need, and see what the rest really costs."
+        },
+        {
+          "text": "The voice in this video is synthetic."
+        }
+      ],
+      "actions": [
+        { "line": 0, "do": "frame", "targets": [ "#tear-handle", "#stamp" ], "seconds": 1.0 },
+        { "line": 0, "offset": 1.2, "do": "card", "title": "Unborrow", "body": "Harith Nabil, College/University division\nBuilt with Claude Code and AI agents\nSynthetic narration (Kokoro)" }
+      ]
+    }
+  ]
+}
