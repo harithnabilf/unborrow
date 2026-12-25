@@ -97,7 +97,7 @@ This was run against the real service on December 25, 2026, with the sample stud
 
 - **As it stands:** borrow $49,008 and repay $67,309.
 - **Borrowing $1,000 less every term:** borrow $40,604 and repay $52,466.
-- **Difference:** $8,405 less borrowed and $14,843 less repaid.
+- **Difference:** $8,405 less borrowed and $14,843 less repaid, worked out before rounding.
 
 These are GradBuddy's estimates, not ours. They include a private loan at 10%, and the whole difference comes off that loan, which is part of why the gap is so large. A student with only federal loans would likely see a smaller one.
 

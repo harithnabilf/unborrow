@@ -29,7 +29,7 @@ It was tested against the real service on December 25, 2026, with GradBuddy's ow
 
 - **As it stands:** borrow $49,008, repay $67,309.
 - **Less every term:** borrow $40,604, repay $52,466.
-- **Difference:** $8,405 less borrowed, $14,843 less repaid.
+- **Difference:** $8,405 less borrowed, $14,843 less repaid (worked out before rounding).
 
 Always call these GradBuddy's estimates. They include a private loan at 10%, and the whole difference comes off that loan, which is part of why the gap is so large.
 
