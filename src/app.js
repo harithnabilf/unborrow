@@ -282,8 +282,8 @@ function drawEndings(s, r) {
   $('sub-cancelled').textContent = ended ? `This ended after ${lastSafe}.`
     : status === 'open' ? `By ${lastSafe}. Fee and interest cancelled.`
       : `Only if your school confirms day ${LIMIT_DAY} counts.`;
-  $('sub-late').textContent = status === 'closed' ? `Paid on day ${s.day}. The fee and interest stay.`
-    : `If you wait until day ${LIMIT_DAY + 1}. The fee and interest stay.`;
+  const stays = s.loanType === 'subsidized' ? 'The fee stays.' : 'The fee and interest stay.';
+  $('sub-late').textContent = status === 'closed' ? `Paid on day ${s.day}. ${stays}` : `If you wait until day ${LIMIT_DAY + 1}. ${stays}`;
   $('sub-kept').textContent = ready
     ? `${dollars(r.kept.monthly)} a month for ${FIGURES.standardYears.value} years, first payment in ${showDate(addMonths(s.graduatesOn, FIGURES.graceMonths.value + 1), { day: undefined })}.`
     : `Paid back over ${FIGURES.standardYears.value} years after you graduate.`;
@@ -538,5 +538,8 @@ window.__unborrow = {
 for (const input of [cashInput, ...needInputs]) input.max = MAX_CASH;
 buildDial();
 drawSources();
+// Once the sample's window has closed, open on today and not on a day that has gone.
+const paidOutOn = readDate(disbursedInput);
+if (paidOutOn && daysBetween(paidOutOn, TODAY) > SAFE_DAY) setDay(daysBetween(paidOutOn, TODAY));
 render();
 offerGradBuddy();

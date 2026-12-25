@@ -13,7 +13,7 @@ export const FIGURES = {
   },
   fee: {
     value: 0.01057,
-    label: 'Loan fee, Direct Subsidized and Unsubsidized Loans first disbursed October 1, 2026 to September 30, 2027. Loans from July to September 2026 are under the previous announcement (GENERAL-25-20), which showed the same rate in search results',
+    label: 'Loan fee, Direct Subsidized and Unsubsidized Loans first disbursed October 1, 2026 to September 30, 2027. Loans from July to September 2026 are under the previous announcement (GENERAL-25-20). Search results showed the same rate for them, on other pages',
     source: 'Federal Student Aid, announcement GENERAL-26-28',
     url: 'https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-05-13/fy27-sequester-required-changes-title-iv-student-aid-programs',
     date: 'May 13, 2026',

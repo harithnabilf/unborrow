@@ -32,7 +32,7 @@ try {
   await page.screenshot({ path: out('screenshot-2-payment') });
   page = await open(desktop, { tear: 1000, day: 40 });
   await page.evaluate(() => { document.querySelector('#sources').open = true; });
-  await page.locator('#sources').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#sources').getBoundingClientRect().top + window.scrollY - 60));
   await page.waitForTimeout(400);
   await page.screenshot({ path: out('screenshot-3-sources') });
 

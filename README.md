@@ -100,7 +100,7 @@ The app reads its rate, fee, grace period and plan length from `src/figures.js`.
 - It covers US federal undergraduate Direct Loans, subsidized and unsubsidized, first disbursed from July 1, 2026 to June 30, 2027. It does not cover private, graduate or Parent PLUS loans, or loans from other countries.
 - The federal handbook words day 120 in two ways, so the app treats day 119 as the last safe day and tells you to confirm day 120 with your school.
 - Interest is simple daily interest, and interest that builds up before repayment starts is paid off first and never added to the loan. A federal rule in force since July 1, 2023 ended that at the start of repayment ([Federal Register 2022-23447](https://www.federalregister.gov/documents/2022/11/01/2022-23447/institutional-eligibility-under-the-higher-education-act-of-1965-as-amended-student-assistance)).
-- Some servicers divide by 365 days, not 365.25. In the sample that raises the total repaid by about 21 cents for each $1,000 kept.
+- Some servicers divide by 365 days, not 365.25. In the sample that raises the total repaid by about 20 cents for each $1,000 kept.
 - The amount you pick is treated as one slice of a larger loan on a 10-year plan. Totals of $25,000 or more can have a longer plan, which costs more.
 - It assumes no missed payments, extra payments, forgiveness or income-based plan.
 - It does not know your school's own process for taking money back. Ask the financial aid office first.
