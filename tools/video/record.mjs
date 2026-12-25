@@ -98,7 +98,8 @@ async function main() {
   }
   const { chromium } = loadPlaywright();
   // The scale has to be set on the browser itself: page-level scaling is lost in the recorded frames.
-  const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars', `--force-device-scale-factor=${1920 / script.view.cssWidth}`] });
+  // The extra half pixel stops rounding from giving 1919.
+  const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--hide-scrollbars', `--force-device-scale-factor=${1920.5 / script.view.cssWidth}`] });
   try { await run(browser, base); } finally { await browser.close(); server?.kill(); }
 }
 
@@ -134,7 +135,7 @@ async function run(browser, base) {
   mkdirSync(frames, { recursive: true });
 
   // ---- small helpers over the page ----
-  const mouse = { x: viewport.width * 0.66, y: viewport.height * 0.94 };
+  const mouse = { x: viewport.width * 0.615, y: viewport.height * 0.94 };
   let downloadPath = null;
   const rect = (sel) => page.evaluate((s) => {
     const r = document.querySelector(s).getBoundingClientRect();

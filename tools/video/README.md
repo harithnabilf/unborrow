@@ -31,7 +31,7 @@ Work files go to `VIDEO_WORK` (default: a temp folder), never into the repo.
 The recorder stops with an error if:
 
 - an amount in the narration no longer matches `src/core.js`
-- the tests fail (the pass count on screen comes from a run made just before recording)
+- the tests in `tests/` fail (the pass count on screen comes from a run made just before recording)
 - the drag, the dial, the copy button or the download does not work
 - the stamp does not say what the narration says it says
 - the page logs an error, or an action runs past its narration
